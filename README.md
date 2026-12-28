@@ -1,0 +1,21 @@
+# RuamFlow Agent
+
+โปรแกรมเล็กที่อยู่ข้างนาฬิกาของ Windows ให้หน้าเว็บสั่งเครื่องพิมพ์ ลิ้นชักเก็บเงิน เครื่องอ่านบัตร และเครื่องสแกนได้โดยไม่มีหน้าต่างถาม ใช้ร่วมกันได้ทั้ง RuamFlow Clinic และ PharmaFlow
+
+**สถานะ: วางแผนแล้ว ยังไม่มีโค้ดและยังติดตั้งไม่ได้**
+
+![เมนูและหน้าตั้งค่า](docs/mockup/tray.png)
+
+| อยากรู้ | อ่าน |
+|---|---|
+| ทำอะไร ไม่ทำอะไร สร้างอะไรก่อน | [docs/scope.md](docs/scope.md) |
+| ไอคอน เมนู ปิด รีสตาร์ต ตั้งค่า และการติดตั้ง | [docs/tray.md](docs/tray.md) |
+| โครงโปรแกรมและการพิมพ์ | [docs/architecture.md](docs/architecture.md) |
+| กันเว็บอื่นสั่งพิมพ์ และข้อมูลส่วนตัว | [docs/security.md](docs/security.md) |
+| หน้าเว็บเรียกอย่างไร | [api/openapi.yaml](api/openapi.yaml) |
+| ลองกับเครื่องจริงอะไรบ้าง | [docs/hardware-tests.md](docs/hardware-tests.md) |
+| เลือกอะไรเพราะอะไร | [docs/adr/](docs/adr/README.md) |
+| เรื่องที่ตัดสินใจแทนไปก่อน | [docs/assumptions.md](docs/assumptions.md) |
+| งานที่ต้องทำ | [milestones](https://github.com/ruamflow/agent/milestones) |
+
+สัญญาอนุญาต [Apache-2.0](LICENSE) ตอนนี้ repo ยังเป็น private จะเปิดสาธารณะก่อนออกรุ่นแรก

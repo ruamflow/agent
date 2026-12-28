@@ -1,0 +1,504 @@
+openapi: 3.1.0
+info:
+  title: RuamFlow Agent
+  version: 0.1.0
+  license: { name: Apache-2.0, identifier: Apache-2.0 }
+  description: |
+    หน้าเว็บเรียก agent ในเครื่องเดียวกันที่ `http://127.0.0.1` พอร์ต 18622–18631
+
+    - ทุกเส้นทางตรวจ `Host` และ `Origin` และต้องมี token ยกเว้น `/v1/health` กับ `/v1/pair`
+    - ใน `/v1` เพิ่มช่องได้ แต่ไม่ลบและไม่เปลี่ยนความหมาย หน้าเว็บต้องข้ามช่องที่ไม่รู้จัก
+    - เรียกจากเว็บ HTTPS ให้ใส่ `targetAddressSpace: "loopback"` ใน `fetch`
+    - ทุกคำตอบใส่ `Cache-Control: no-store`
+servers:
+  - url: http://127.0.0.1:{port}
+    variables:
+      port: { default: "18622", description: 18622 ถึง 18631 }
+security: [{ token: [] }]
+tags:
+  - { name: เชื่อมต่อ, description: รุ่น 1 }
+  - { name: พิมพ์, description: รุ่น 1 }
+  - { name: ลิ้นชัก, description: รุ่น 1 }
+  - { name: บัตรประชาชน, description: รุ่น 2 }
+  - { name: เครื่องสแกน, description: รุ่น 3 ตรงกับ scanner-bridge.yaml ของ RuamFlow Design }
+paths:
+  /v1/health:
+    get:
+      operationId: health
+      tags: [เชื่อมต่อ]
+      summary: มี agent อยู่ที่พอร์ตนี้ไหม
+      security: []
+      responses:
+        "200":
+          description: มี
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [app, api]
+                properties:
+                  app: { type: string, const: ruamflow-agent }
+                  api: { type: integer, description: เลขรุ่นใหญ่ของ API, examples: [1] }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/pair:
+    post:
+      operationId: pair
+      tags: [เชื่อมต่อ]
+      summary: จับคู่ด้วยรหัสที่ไอคอนแสดง
+      description: ตอบเมื่อผู้ใช้กดยืนยันที่อยู่ของเว็บในเครื่องแล้ว รอได้ถึง 60 วินาที token ใช้ได้กับ `Origin` ที่ส่งมาเท่านั้น
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: "^[0-9]{6}$" }
+                name: { type: string, maxLength: 60, description: ชื่อแอปที่ให้ผู้ใช้เห็น, examples: [RuamFlow Clinic] }
+      responses:
+        "200":
+          description: จับคู่แล้ว
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties: { token: { type: string } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooMany" }
+    delete:
+      operationId: unpair
+      tags: [เชื่อมต่อ]
+      summary: ยกเลิกการจับคู่ของเว็บนี้
+      responses:
+        "204": { description: ยกเลิกแล้ว }
+        "401": { $ref: "#/components/responses/Unpaired" }
+  /v1/status:
+    get:
+      operationId: getStatus
+      tags: [เชื่อมต่อ]
+      summary: สถานะ และเว็บนี้ใช้อะไรได้บ้าง
+      responses:
+        "200":
+          description: สถานะ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Status" } } }
+        "401": { $ref: "#/components/responses/Unpaired" }
+  /v1/purposes:
+    put:
+      operationId: putPurposes
+      tags: [พิมพ์]
+      summary: บอกว่าแอปมีเอกสารชนิดใดบ้าง
+      description: ชื่อไปขึ้นในหน้าตั้งค่าให้ผู้ใช้เลือกเครื่องพิมพ์ ส่งใหม่แทนชุดเดิมของเว็บนี้ เครื่องพิมพ์ที่ผู้ใช้เลือกไว้แล้วไม่หาย
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 50
+              items: { $ref: "#/components/schemas/Purpose" }
+      responses:
+        "200":
+          description: เอกสารแต่ละชนิดออกเครื่องไหน
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id]
+                  properties:
+                    id: { type: string }
+                    printer: { type: [string, "null"], description: null = ผู้ใช้ยังไม่ได้เลือก }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unpaired" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/printers:
+    get:
+      operationId: listPrinters
+      tags: [พิมพ์]
+      summary: เครื่องพิมพ์ที่ผู้ใช้คนนี้เห็น
+      responses:
+        "200":
+          description: รายการ
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Printer" } }
+        "401": { $ref: "#/components/responses/Unpaired" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/print-jobs:
+    get:
+      operationId: listPrintJobs
+      tags: [พิมพ์]
+      summary: งานของเว็บนี้ที่ยังไม่จบ และที่จบใน 7 วัน
+      parameters:
+        - name: state
+          in: query
+          schema: { type: array, items: { $ref: "#/components/schemas/JobState" } }
+          style: form
+          explode: false
+      responses:
+        "200":
+          description: ใหม่สุดก่อน ไม่เกิน 200 งาน
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/PrintJob" } }
+        "401": { $ref: "#/components/responses/Unpaired" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/print-jobs/{id}:
+    parameters: [{ $ref: "#/components/parameters/JobId" }]
+    put:
+      operationId: putPrintJob
+      tags: [พิมพ์]
+      summary: สั่งพิมพ์
+      description: |
+        หน้าเว็บสร้าง `id` เอง ส่ง `id` เดิมกับเนื้อหาเดิมซ้ำได้ ไม่พิมพ์เพิ่ม
+        ส่วน `job` มาก่อน แล้วตามด้วย `page` ตามลำดับหน้า
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [job, page]
+              properties:
+                job: { $ref: "#/components/schemas/NewPrintJob" }
+                page:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items: { type: string, contentMediaType: image/png }
+            encoding:
+              job: { contentType: application/json }
+              page: { contentType: image/png }
+      responses:
+        "200":
+          description: มีงานนี้อยู่แล้ว ไม่พิมพ์เพิ่ม
+          content: { application/json: { schema: { $ref: "#/components/schemas/PrintJob" } } }
+        "201":
+          description: รับงานแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/PrintJob" } } }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unpaired" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+        "503": { $ref: "#/components/responses/Paused" }
+    get:
+      operationId: getPrintJob
+      tags: [พิมพ์]
+      summary: ดูงาน รอจนสถานะเปลี่ยนได้
+      parameters:
+        - name: wait
+          in: query
+          description: รอกี่วินาทีให้งานออกจาก `queued` หรือ `printing`
+          schema: { type: integer, minimum: 0, maximum: 30, default: 0 }
+      responses:
+        "200":
+          description: งาน
+          content: { application/json: { schema: { $ref: "#/components/schemas/PrintJob" } } }
+        "401": { $ref: "#/components/responses/Unpaired" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: cancelPrintJob
+      tags: [พิมพ์]
+      summary: ยกเลิกงานที่ยังไม่เริ่มพิมพ์
+      responses:
+        "200":
+          description: ยกเลิกแล้ว
+          content: { application/json: { schema: { $ref: "#/components/schemas/PrintJob" } } }
+        "401": { $ref: "#/components/responses/Unpaired" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/print-jobs/{id}/resume:
+    parameters: [{ $ref: "#/components/parameters/JobId" }]
+    post:
+      operationId: resumePrintJob
+      tags: [พิมพ์]
+      summary: พิมพ์งานที่ค้าง ไม่ออก หรือไม่รู้ผล
+      description: เรียกเมื่อคนกดเท่านั้น ห้ามให้โปรแกรมเรียกเอง ใช้ได้กับ `held` `failed` `unknown` ภายใน 24 ชั่วโมง
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fromCopy: { type: integer, minimum: 1, description: เริ่มจากชุดที่เท่าไร กรณีออกไปแล้วบางดวง }
+      responses:
+        "200":
+          description: กลับเข้าคิว
+          content: { application/json: { schema: { $ref: "#/components/schemas/PrintJob" } } }
+        "401": { $ref: "#/components/responses/Unpaired" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Paused" }
+  /v1/drawer-openings/{id}:
+    parameters: [{ $ref: "#/components/parameters/JobId" }]
+    put:
+      operationId: openDrawer
+      tags: [ลิ้นชัก]
+      summary: เปิดลิ้นชัก
+      description: ไม่เข้าคิว เปิดไม่ได้ตอบทันที ส่ง `id` เดิมซ้ำไม่เปิดเพิ่ม เครื่องพิมพ์และขาตั้งไว้ในหน้าตั้งค่า
+      responses:
+        "200": { description: ส่งคำสั่งแล้ว ลิ้นชักไม่บอกกลับว่าเปิดจริง }
+        "401": { $ref: "#/components/responses/Unpaired" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Paused" }
+  /v1/card-reads:
+    post:
+      operationId: readCard
+      tags: [บัตรประชาชน]
+      summary: รอเสียบบัตรแล้วอ่านหนึ่งครั้ง
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fields]
+              properties:
+                fields:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items: { $ref: "#/components/schemas/CardField" }
+                wait: { type: integer, minimum: 0, maximum: 60, default: 30 }
+      responses:
+        "200":
+          description: เฉพาะช่องที่ขอ
+          content: { application/json: { schema: { $ref: "#/components/schemas/Card" } } }
+        "204": { description: ไม่มีบัตรจนหมดเวลา }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unpaired" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Paused" }
+  /v1/devices:
+    get:
+      operationId: listScanners
+      tags: [เครื่องสแกน]
+      summary: เครื่องสแกนที่ต่ออยู่
+      responses:
+        "200":
+          description: รายการ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, feeder, duplex]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    feeder: { type: boolean }
+                    duplex: { type: boolean }
+        "401": { $ref: "#/components/responses/Unpaired" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/jobs:
+    post:
+      operationId: startScan
+      tags: [เครื่องสแกน]
+      summary: เริ่มสแกน
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device, dpi, mode, duplex]
+              properties:
+                device: { type: string }
+                dpi: { type: integer, enum: [150, 200, 300, 600] }
+                mode: { type: string, enum: [bw, gray, colour] }
+                duplex: { type: boolean }
+      responses:
+        "201":
+          description: เริ่มแล้ว
+          content:
+            application/json:
+              schema: { type: object, required: [id], properties: { id: { type: string } } }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unpaired" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Paused" }
+  /v1/jobs/{id}/pages/{n}:
+    get:
+      operationId: getScanPage
+      tags: [เครื่องสแกน]
+      summary: หน้าที่ n รอจนหน้าพร้อม
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: n, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: ภาพของหน้า ลบจากเครื่องเมื่อส่งแล้วหรือครบ 10 นาที
+          content:
+            image/jpeg: { schema: { type: string, contentMediaType: image/jpeg } }
+            image/png: { schema: { type: string, contentMediaType: image/png } }
+        "204": { description: หมดกระดาษแล้ว }
+        "401": { $ref: "#/components/responses/Unpaired" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/jobs/{id}:
+    delete:
+      operationId: cancelScan
+      tags: [เครื่องสแกน]
+      summary: ยกเลิกและลบภาพ
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "204": { description: ยกเลิกแล้ว }
+        "401": { $ref: "#/components/responses/Unpaired" }
+components:
+  securitySchemes: { token: { type: http, scheme: bearer } }
+  parameters:
+    JobId:
+      name: id
+      in: path
+      required: true
+      description: UUID ที่หน้าเว็บสร้าง
+      schema: { type: string, format: uuid }
+  schemas:
+    Status:
+      type: object
+      required: [version, paused, features]
+      properties:
+        version: { type: string, examples: [1.0.0] }
+        paused: { type: boolean, description: ผู้ใช้กดหยุดรับงานชั่วคราว }
+        features:
+          type: object
+          description: เปิดไว้และเว็บนี้ใช้ได้
+          required: [print, drawer, card, scan]
+          properties:
+            print: { type: boolean }
+            drawer: { type: boolean }
+            card: { type: boolean }
+            scan: { type: boolean }
+    Size:
+      type: object
+      description: มิลลิเมตร
+      required: [w, h]
+      properties:
+        w: { type: number, minimum: 10, maximum: 450 }
+        h: { type: number, minimum: 10, maximum: 3000 }
+    Purpose:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, pattern: "^[a-z0-9-]{1,40}$", examples: [drug-label] }
+        name:
+          type: object
+          required: [th, en]
+          properties: { th: { type: string, maxLength: 60 }, en: { type: string, maxLength: 60 } }
+        size: { $ref: "#/components/schemas/Size" }
+    Printer:
+      type: object
+      required: [id, name, state, default]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        default: { type: boolean }
+        state:
+          type: string
+          description: unknown = เครื่องพิมพ์หรือไดรเวอร์ไม่บอกสถานะ
+          enum: [ready, busy, paper-out, paper-jam, door-open, offline, paused, error, unknown]
+        dpi: { type: [integer, "null"], description: ความละเอียดของหัวพิมพ์ วาดภาพตามนี้, examples: [203] }
+    NewPrintJob:
+      type: object
+      required: [title, size]
+      description: ใส่ `purpose` หรือ `printer` อย่างใดอย่างหนึ่ง
+      oneOf: [{ required: [purpose] }, { required: [printer] }]
+      properties:
+        purpose: { type: string, description: ออกเครื่องที่ผู้ใช้เลือกไว้ในหน้าตั้งค่า }
+        printer: { type: string }
+        title: { type: string, maxLength: 60, description: เลขที่เอกสาร ห้ามใส่ชื่อผู้ป่วย คนที่ใช้เครื่องพิมพ์ร่วมกันเห็นได้ }
+        size: { $ref: "#/components/schemas/Size" }
+        copies: { type: integer, minimum: 1, maximum: 99, default: 1 }
+    JobState:
+      type: string
+      enum: [queued, printing, held, done, failed, unknown, cancelled]
+    PrintJob:
+      type: object
+      required: [id, state, title, copies, pages, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        state: { $ref: "#/components/schemas/JobState" }
+        title: { type: string }
+        printer: { type: string }
+        copies: { type: integer }
+        pages: { type: integer }
+        createdAt: { type: string, format: date-time }
+        endedAt: { type: [string, "null"], format: date-time }
+        error: { $ref: "#/components/schemas/Error" }
+    CardField:
+      type: string
+      enum: [cid, nameTh, nameEn, birthDate, sex, address, issueDate, expireDate, photo]
+    Card:
+      type: object
+      properties:
+        cid: { type: string, pattern: "^[0-9]{13}$" }
+        nameTh: { $ref: "#/components/schemas/PersonName" }
+        nameEn: { $ref: "#/components/schemas/PersonName" }
+        birthDate: { type: string, description: ปี ค.ศ. บัตรที่ไม่มีวันหรือเดือนส่งแค่ YYYY หรือ YYYY-MM, examples: [1984-03-12] }
+        sex: { type: string, enum: [male, female] }
+        address:
+          type: object
+          properties:
+            houseNo: { type: string }
+            moo: { type: string }
+            soi: { type: string }
+            road: { type: string }
+            subdistrict: { type: string }
+            district: { type: string }
+            province: { type: string }
+        issueDate: { type: string, format: date }
+        expireDate: { type: [string, "null"], format: date, description: null = ตลอดชีพ }
+        photo: { type: string, contentEncoding: base64, contentMediaType: image/jpeg }
+    PersonName:
+      type: object
+      properties:
+        prefix: { type: string }
+        first: { type: string }
+        middle: { type: string }
+        last: { type: string }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: หน้าเว็บตัดสินใจจากช่องนี้ รหัสใหม่เพิ่มได้
+          examples: [size-unsupported]
+        message:
+          type: object
+          required: [th, en]
+          properties: { th: { type: string }, en: { type: string } }
+  responses:
+    Invalid:
+      description: "ข้อมูลไม่ถูกต้อง เช่น `no-printer` ผู้ใช้ยังไม่ได้เลือกเครื่อง, `bad-image`"
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Unpaired:
+      description: ยังไม่ได้จับคู่ หรือถูกยกเลิกแล้ว
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Forbidden:
+      description: ที่อยู่ของเว็บหรือ `Host` ไม่ได้รับอนุญาต รหัสผิด หรือผู้ใช้ไม่ได้เปิดความสามารถนี้
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: ไม่มีงานนี้ หรือเป็นงานของเว็บอื่น
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Conflict:
+      description: "เลขงานซ้ำแต่เนื้อหาไม่ตรง สถานะไม่ให้ทำ หรืออุปกรณ์ไม่พร้อม เช่น `printer-offline` `card-reader-busy`"
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    TooLarge:
+      description: เกิน 50 หน้า หรือ 100 MB
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    TooMany:
+      description: ใส่รหัสผิด 5 ครั้ง ให้กดจับคู่ใหม่ที่ไอคอน
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Paused:
+      description: ผู้ใช้หยุดรับงานชั่วคราว ให้ใช้หน้าต่างพิมพ์ของเบราว์เซอร์แทน
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
