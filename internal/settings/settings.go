@@ -380,7 +380,11 @@ func (s *Server) checkUpdate(_ http.ResponseWriter, r *http.Request) error {
 	defer cancel()
 	if err := s.Updates.Check(ctx); err != nil {
 		slog.Warn("check update", "err", err)
-		return &fault.Error{Code: "update-check", Message: fault.Text{TH: "ตรวจหารุ่นใหม่ไม่ได้", EN: "Could not check for updates."}}
+		text := fault.Text{TH: "ตรวจหารุ่นใหม่ไม่ได้ ตรวจว่าเครื่องต่ออินเทอร์เน็ตอยู่ แล้วลองอีกครั้ง", EN: "Could not check for updates. Check the internet connection and try again."}
+		if update.Answered(err) {
+			text = fault.Text{TH: "เว็บที่เก็บรุ่นใหม่ยังตอบไม่ได้ ลองอีกครั้งภายหลัง โปรแกรมยังใช้ได้ตามปกติ", EN: "The download site is not answering properly. Try again later. The agent still works as usual."}
+		}
+		return &fault.Error{Code: "update-check", Message: text}
 	}
 	return nil
 }

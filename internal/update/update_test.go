@@ -64,3 +64,37 @@ func TestOnlyASignedNewerReleaseIsFetched(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckTellsNothingPublishedFromAProblem(t *testing.T) {
+	for name, c := range map[string]struct {
+		status       int
+		ok, answered bool
+	}{
+		"nothing published": {http.StatusNotFound, true, false},
+		"too many requests": {http.StatusForbidden, false, true},
+		"server is broken":  {http.StatusBadGateway, false, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(c.status) }))
+			defer s.Close()
+			u := New("1.1.0", t.TempDir())
+			u.API, u.newest = s.URL, "1.2.0"
+			err := u.Check(t.Context())
+			if (err == nil) != c.ok || Answered(err) != c.answered {
+				t.Fatalf("check: %v", err)
+			}
+			if c.ok && u.Newest() != "" {
+				t.Fatal("a release that is gone is still offered")
+			}
+		})
+	}
+	t.Run("no internet", func(t *testing.T) {
+		s := httptest.NewServer(nil)
+		s.Close()
+		u := New("1.1.0", t.TempDir())
+		u.API = s.URL
+		if err := u.Check(t.Context()); err == nil || Answered(err) {
+			t.Fatalf("check: %v", err)
+		}
+	})
+}
