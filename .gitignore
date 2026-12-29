@@ -5,3 +5,6 @@
 *.log
 .DS_Store
 .env
+*.syso
+node_modules/
+/test/ui/agent-demo

@@ -1,0 +1,81 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request: { types: [opened, synchronize, reopened, labeled] } # labeled: test-macos starts at once
+  workflow_dispatch:
+    inputs:
+      macos: { type: boolean, default: false, description: Also test on macOS (costs ten times the minutes) }
+permissions: { contents: read }
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: npx -y @redocly/cli@2 lint api/openapi.yaml
+      - run: docker build -q -t agent-linux test/linux
+      - run: docker run --rm -v "$PWD":/src agent-linux /src/test/linux/run.sh
+      - name: Check for known vulnerabilities, build and install the package
+        run: |
+          docker run --rm -v "$PWD":/src -w /src agent-linux bash -ec '
+            export GOFLAGS=-buildvcs=false
+            go run golang.org/x/vuln/cmd/govulncheck@latest ./cmd/ruamflow-agent
+            packaging/linux/build.sh 0.0.1
+            apt-get install -y -qq --no-install-recommends ./dist/*.deb >/dev/null
+            test "$(ruamflow-agent version)" = 0.0.1
+            apt-get remove -y -qq ruamflow-agent >/dev/null && test ! -e /usr/bin/ruamflow-agent'
+  pages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libpcsclite-dev >/dev/null
+      - run: go build -o test/ui/agent-demo ./cmd/agent-demo
+      - name: Click every control of the settings and example pages in Chrome
+        run: npm ci --no-audit --no-fund && node run.mjs ./agent-demo
+        working-directory: test/ui
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+      - name: Add printers that write to files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force C:\ruamflow | Out-Null
+          Set-Service Spooler -StartupType Automatic; Start-Service Spooler
+          Add-PrinterDriver -Name 'Microsoft Print To PDF' -ErrorAction Continue
+          Add-PrinterDriver -Name 'Generic / Text Only'
+          Add-PrinterPort -Name C:\ruamflow\out.pdf
+          Add-PrinterPort -Name C:\ruamflow\receipt.bin
+          Add-Printer -Name 'CI PDF' -DriverName 'Microsoft Print To PDF' -PortName C:\ruamflow\out.pdf
+          Add-Printer -Name 'CI Receipt' -DriverName 'Generic / Text Only' -PortName C:\ruamflow\receipt.bin
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go test -v -run Spooler ./internal/printer
+        env: { RUAMFLOW_TEST_WINDOWS: "1" }
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress | Out-Null }
+          packaging/windows/build.ps1 -Version 0.0.1
+      - name: Install, crash, update, quit and uninstall
+        shell: pwsh
+        timeout-minutes: 5
+        run: packaging/windows/smoke.ps1 -Setup .\dist\ruamflow-agent-setup-0.0.1.exe
+  macos:
+    if: inputs.macos || contains(github.event.pull_request.labels.*.name, 'test-macos') # costs ten times the minutes
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+      - run: go vet ./... && go test ./...
+      - run: packaging/macos/build.sh 0.0.1
+      - run: packaging/macos/smoke.sh dist/ruamflow-agent-0.0.1.pkg

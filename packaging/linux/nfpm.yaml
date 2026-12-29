@@ -1,0 +1,16 @@
+name: ruamflow-agent
+arch: ${ARCH}
+version: ${VERSION}
+section: utils
+maintainer: RuamFlow <noreply@users.noreply.github.com>
+description: Lets paired web apps use this computer's printers, cash drawer, card reader and scanners.
+homepage: https://github.com/ruamflow/agent
+license: Apache-2.0
+depends: [libc6, libpcsclite1]
+recommends: [cups, pcscd, sane-utils, zenity, xdg-utils]
+contents:
+  - { src: dist/ruamflow-agent, dst: /usr/bin/ruamflow-agent, file_info: { mode: 0755 } }
+  - { src: packaging/linux/ruamflow-agent.desktop, dst: /usr/share/applications/ruamflow-agent.desktop }
+  - { src: assets/icon.png, dst: /usr/share/pixmaps/ruamflow-agent.png }
+  - { src: LICENSE, dst: /usr/share/doc/ruamflow-agent/copyright }
+  - { src: dist/THIRD_PARTY_LICENCES.txt, dst: /usr/share/doc/ruamflow-agent/THIRD_PARTY_LICENCES.txt }

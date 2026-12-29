@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ตัวอย่างหน้าลงทะเบียนที่รอบัตรเอง</title>
+<link rel="icon" href="ds/mark.svg" />
+<link rel="stylesheet" href="page.css" />
+<script src="ds/mode.js"></script>
+</head>
+<body>
+<main tabindex="-1">
+  <div class="page wide">
+    <h1 data-t="register">ลงทะเบียน</h1>
+    <div class="sides">
+      <div class="col">
+        <div id="state"></div>
+        <div id="offer"></div>
+        <form id="form" class="card" autocomplete="off">
+          <header><h2 data-t="patient">ข้อมูลผู้ป่วย</h2><span class="mute small" data-t="patientHint">เสียบบัตรประชาชน หรือพิมพ์เอง</span></header>
+          <div class="in">
+            <div class="grid">
+              <div class="field all"><label for="cid" data-t="cid">เลขประจำตัวประชาชน</label><input class="input num" id="cid" name="cid" inputmode="numeric" maxlength="17" /></div>
+              <div class="field"><label for="prefix" data-t="prefix">คำนำหน้า</label><input class="input" id="prefix" name="prefix" /></div>
+              <div class="field"><label for="birth" data-t="birthInput">วันเกิด (ปี ค.ศ.)</label><input class="input num" id="birth" name="birthDate" type="date" /><span class="mute small" id="long-date"></span></div>
+              <div class="field"><label for="first" data-t="first">ชื่อ</label><input class="input" id="first" name="first" /></div>
+              <div class="field"><label for="last" data-t="last">นามสกุล</label><input class="input" id="last" name="last" /></div>
+            </div>
+          </div>
+          <footer><button type="reset" class="btn" data-t="clear">ล้างฟอร์ม</button><button class="btn main" data-t="save">บันทึก</button></footer>
+        </form>
+      </div>
+      <aside id="bench" aria-label="อุปกรณ์จำลอง" data-label="bench" hidden></aside>
+    </div>
+  </div>
+</main>
+<script type="module">
+  import { followCard, paired } from "./agent.js"
+  import { h, notice, toast } from "./ds/ui.js"
+  import { frame } from "./page.js"
+  import { lang, longDate, show, t } from "./words.js"
+
+  frame("register")
+  const $ = (id) => document.getElementById(id)
+  const inputs = [...$("form").querySelectorAll("input")]
+  const button = (text, onclick, kind = "") => h("button", { type: "button", className: `btn ${kind}`, onclick }, text)
+  const state = (tone, text, help = false) =>
+    show("state", () => notice(tone, text(), ...(help ? [h("a", { className: "btn", href: "index.html" }, t("connect"))] : [])))
+
+  const digits = (s) => s.replace(/\D/g, "")
+  const spaced = (s) => digits(s).replace(/^(\d)(\d{4})(\d{5})(\d{2})(\d)$/, "$1-$2-$3-$4-$5")
+  const tidy = () => {
+    $("cid").value = spaced($("cid").value)
+    show("long-date", () => $("birth").value && longDate($("birth").value))
+  }
+  $("form").addEventListener("input", tidy)
+
+  let offered // a card waiting for the user's answer
+  let done // the card of the person just saved, which may still be in the reader
+
+  function fill(card) {
+    const values = { cid: card.cid, ...card.nameTh, birthDate: card.birthDate }
+    for (const i of inputs) i.value = values[i.name] ?? ""
+    tidy()
+    offer(null)
+  }
+
+  function offer(card) {
+    offered = card
+    const name = card && `${card.nameTh?.first ?? card.cid} ${card.nameTh?.last ?? ""}`
+    show("offer", () => card && notice("warning", `${t("offer")} ${name} · ${t("offerAsk")}`,
+      button(t("use"), () => fill(offered), "main"), button(t("keep"), () => offer(null))))
+  }
+
+  // Never write over what someone typed without asking.
+  function onCard(card) {
+    state("success", () => t("readDone"))
+    if (digits($("cid").value) === card.cid) return offer(null) // the same person, maybe with corrections
+    const blank = inputs.every((i) => !i.value.trim())
+    if (blank && card.cid !== done) fill(card)
+    else offer(card)
+  }
+
+  $("form").onreset = () => { offer(null); show("long-date", () => null) }
+  $("form").onsubmit = (e) => {
+    e.preventDefault()
+    done = digits($("cid").value) // send the form to your own server here
+    $("form").reset()
+    $("cid").focus()
+    toast(t("saved"))
+  }
+
+  // The browser asks the user before a site may reach a local program. Pairing is
+  // where that happens, so a page that was never paired shows a link and waits.
+  if (!paired()) state("info", () => t("readerOff"), true)
+  else {
+    state("info", () => t("readerWait"))
+    followCard("cid,nameTh,birthDate", (event, data) => {
+      if (event === "card") onCard(data)
+      if (event === "waiting") state("info", () => t("readerReady"))
+      if (event === "reading") state("warning", () => t("reading"))
+      if (event === "removed") {
+        done = undefined
+        state("info", () => t("readerReady")) // the form stays: staff often hand the card back early
+      }
+      if (event === "error") state("warning", () => `${data.message[lang()]} ${t("typeIt")}`)
+      if (event === "offline") state("warning", () => `${t("readerRetry")} ${t("typeIt")}`)
+      if (event === "refused") state("warning", () => `${data.message} ${t("typeIt")}`, true)
+    })
+  }
+</script>
+</body>
+</html>

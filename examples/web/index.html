@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ตัวอย่างเว็บที่ใช้ RuamFlow Agent</title>
+<link rel="icon" href="ds/mark.svg" />
+<link rel="stylesheet" href="page.css" />
+<script src="ds/mode.js"></script>
+</head>
+<body>
+<main tabindex="-1">
+  <div class="page wide">
+    <h1 data-t="devices">ทดลองอุปกรณ์</h1>
+    <div class="sides">
+      <div class="col">
+        <div id="problem"></div>
+        <section class="card">
+          <header><h2 data-t="pairTitle">1. จับคู่กับเครื่องนี้</h2><span class="end" id="paired"></span></header>
+          <div class="in">
+            <p class="mute" data-t="pairHint">เปิดหน้าตั้งค่าของ RuamFlow Agent กด “จับคู่กับเว็บ…” แล้วนำรหัส 6 หลักมาใส่ที่นี่</p>
+            <form id="pair" class="line">
+              <input id="code" class="input code" aria-label="รหัส 6 หลัก" data-label="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" required />
+              <button class="btn main big" data-t="pair">จับคู่</button>
+            </form>
+          </div>
+        </section>
+        <section class="card">
+          <header><h2 data-t="printTitle">2. พิมพ์ฉลากยา 80 × 50 มม.</h2><span class="end" id="job"></span></header>
+          <div class="in">
+            <canvas id="label" class="paper" role="img" aria-label="ฉลากยาที่จะพิมพ์" data-label="label"></canvas>
+            <p></p>
+            <div class="line">
+              <button type="button" class="btn main" id="print" data-t="print">พิมพ์ฉลาก</button>
+              <button type="button" class="btn" id="drawer" data-t="drawer">เปิดลิ้นชัก</button>
+            </div>
+          </div>
+        </section>
+        <section class="card">
+          <header><h2 data-t="cardTitle">3. อ่านบัตรประชาชน</h2><span class="end" id="reader" role="status"></span></header>
+          <div class="in">
+            <p class="mute"><span data-t="cardHint">แบบนี้กดปุ่มก่อน อีกแบบคือหน้าที่รอบัตรเองเมื่อเปิด:</span> <a href="register.html" data-t="register">ลงทะเบียน</a></p>
+            <dl class="facts" id="person" hidden></dl>
+            <p></p>
+            <div class="line">
+              <button type="button" class="btn main" id="card" data-t="wait">รอเสียบบัตร</button>
+              <button type="button" class="btn" id="stop" disabled data-t="stop">หยุดรอ</button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <aside id="bench" aria-label="อุปกรณ์จำลอง" data-label="bench" hidden></aside>
+    </div>
+  </div>
+</main>
+<script type="module">
+  import * as agent from "./agent.js"
+  import { badge, h, notice, toast } from "./ds/ui.js"
+  import { frame } from "./page.js"
+  import { lang, longDate, show, t } from "./words.js"
+
+  frame("devices")
+  const $ = (id) => document.getElementById(id)
+  const problem = (text) => show("problem", () => text && notice("danger", text))
+  const run = (f) => async (e) => {
+    e.preventDefault()
+    problem("")
+    try { await f() } catch (err) { if (err.name !== "AbortError") problem(err.message) }
+  }
+  const showPaired = () => show("paired", () => agent.paired() ? badge("success", t("paired")) : badge("", t("notPaired")))
+  showPaired()
+
+  $("pair").onsubmit = run(async () => {
+    await agent.pair($("code").value.replace(/\D/g, ""), t("site"))
+    // Tell the agent which documents this site prints, so the user can choose printers.
+    await agent.call("/purposes", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify([{ id: "drug-label", name: { th: "ฉลากยา", en: "Drug label" }, size: { w: 80, h: 50 } }]),
+    })
+    $("code").value = ""
+    showPaired()
+    toast(t("pairDone"))
+  })
+
+  // Draw at the print head's own dots, so nothing is resampled.
+  async function draw() {
+    await Promise.all([500, 600, 700].map((w) => document.fonts.load(`${w} 44px 'IBM Plex Sans Thai'`, "ก0")))
+    const dpi = 203, c = $("label"), g = c.getContext("2d")
+    c.width = Math.round((80 / 25.4) * dpi)
+    c.height = Math.round((50 / 25.4) * dpi)
+    g.fillStyle = "#fff"
+    g.fillRect(0, 0, c.width, c.height)
+    g.fillStyle = "#000"
+    const text = (font, y, s) => { g.font = `${font} 'IBM Plex Sans Thai', sans-serif`; g.fillText(s, 28, y, c.width - 56) }
+    text("600 30px", 52, "นาย ทดสอบ ระบบดี")
+    text("500 24px", 88, "HN 0000001 · 29 ธ.ค. 2569")
+    g.fillRect(28, 106, c.width - 56, 3)
+    text("700 46px", 168, "พาราเซตามอล 500 มก.")
+    text("600 34px", 226, "ครั้งละ 1 เม็ด ทุก 6 ชั่วโมง")
+    text("500 30px", 272, "เวลาปวดหรือมีไข้")
+    text("500 24px", 358, "จำนวน 10 เม็ด · ห้ามกินเกินวันละ 8 เม็ด")
+  }
+  await draw()
+
+  $("print").onclick = run(async () => {
+    show("job", () => badge("info", t("printing")))
+    try {
+      const page = await new Promise((done) => $("label").toBlob(done, "image/png"))
+      const end = await agent.print(crypto.randomUUID(), { purpose: "drug-label", title: "RX-0001", size: { w: 80, h: 50 } }, [page])
+      show("job", () => end.state === "done" ? badge("success", t("printed")) : badge("warning", end.error?.message[lang()] ?? t("notPrinted")))
+    } catch (err) {
+      show("job", () => null)
+      throw err
+    }
+  })
+  $("drawer").onclick = run(async () => { await agent.openDrawer(); toast(t("drawerDone")) })
+
+  let stop
+  const reader = (tone, text) => show("reader", () => text && badge(tone, text()))
+  const waiting = (on) => { $("card").disabled = on; $("stop").disabled = !on }
+  $("card").onclick = () => {
+    problem("")
+    waiting(true)
+    reader("info", () => t("connecting"))
+    stop = agent.followCard("cid,nameTh,birthDate", (event, data) => {
+      if (event === "waiting" || event === "removed") reader("info", () => t("insert"))
+      if (event === "reading") reader("warning", () => t("reading"))
+      if (event === "offline") reader("warning", () => t("retry"))
+      if (event === "error") reader("danger", () => data.message[lang()])
+      if (event === "refused") { stop?.(); waiting(false); reader(); problem(data.message) }
+      $("person").hidden = event !== "card"
+      if (event !== "card") show("person", () => null)
+      if (event === "card") {
+        reader("success", () => t("read"))
+        show("person", () => Object.entries({ cid: data.cid, name: `${data.nameTh.prefix}${data.nameTh.first} ${data.nameTh.last}`, birthDate: longDate(data.birthDate) })
+          .flatMap(([key, value]) => [h("dt", {}, t(key)), h("dd", { className: "num" }, value)]))
+      }
+    })
+  }
+  $("stop").onclick = () => { stop(); waiting(false); reader(); show("person", () => null); $("person").hidden = true }
+</script>
+</body>
+</html>

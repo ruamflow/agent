@@ -1,0 +1,199 @@
+/* Copied from RuamFlow Design by tools/design. Do not edit. */
+/* tokens.css — สร้างจาก tokens/themes.json ด้วย npm run tokens อย่าแก้ไฟล์นี้ตรง ๆ
+   ใช้ได้กับทุก framework: ใส่ data-palette และ data-mode ที่ <html>
+   <html data-palette="ocean" data-mode="light" data-density="default"> */
+
+:root {
+  /* ตัวอักษร: หัวข้อ ปุ่ม ตัวเลข = ไม่มีหัว · เนื้อความ = มีหัว */
+  /* ฟอนต์ */
+  --ds-font-head: "IBM Plex Sans Thai", "DS Head Thonburi", "DS Head Tahoma", "DS Head Android Bold", "DS Head Android", "Leelawadee UI", Thonburi, system-ui, sans-serif;
+  --ds-font-body: "IBM Plex Sans Thai Looped", "DS Body Thonburi", "DS Body Tahoma", "DS Body Android Bold", "DS Body Android", "Leelawadee UI", Thonburi, system-ui, sans-serif;
+  --ds-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* ขนาดตัวอักษร (ที่ 16px) */
+  --ds-text-xs: 0.8125rem;
+  --ds-text-sm: 0.875rem;
+  --ds-text-md: 0.9375rem;
+  --ds-text-base: 1rem;
+  --ds-text-lg: 1.125rem;
+  --ds-text-xl: 1.375rem;
+  --ds-text-2xl: 1.5rem;
+  --ds-text-3xl: 2rem;
+  --ds-text-4xl: 2.75rem;
+  /* ขนาดชิ้นส่วน */
+  --ds-size-control-sm: 1.75rem;
+  --ds-size-control: 2rem;
+  --ds-size-control-lg: 2.5rem;
+  --ds-size-control-xl: 3.5rem;
+  --ds-size-row: 2.25rem;
+  --ds-size-nav: 2.125rem;
+  --ds-size-topbar: 3rem;
+  --ds-size-rail: 12.75rem;
+  --ds-size-panel: 25rem;
+  /* มุม */
+  --ds-radius-xs: 4px;
+  --ds-radius-sm: 6px;
+  --ds-radius-control: 8px;
+  --ds-radius-panel: 12px;
+  --ds-radius-shell: 16px;
+  /* การเคลื่อนไหว */
+  --ds-ease: cubic-bezier(.2, 0, 0, 1);
+  --ds-dur-fast: 120ms;
+  --ds-dur-base: 200ms;
+  --ds-dur-slow: 320ms;
+  --ds-dur-reveal: 560ms;
+}
+
+/* ความแน่น: ผู้ใช้เลือกได้ในโปรไฟล์ */
+[data-density="comfortable"] { --ds-size-control: 2.25rem; --ds-size-control-sm: 2rem; --ds-size-row: 2.5rem; }
+[data-density="compact"] { --ds-size-row: 2rem; }
+/* ตัวหนังสือใหญ่: ทุกขนาดเป็น rem จึงขยายตามกัน */
+html[data-text="large"] { font-size: 112.5%; }
+/* จอสัมผัสต้องกดได้ 44px เสมอ อยู่หลังความแน่นเพื่อให้ชนะ */
+@media (pointer: coarse) {
+  :root, [data-density] { --ds-size-control: 2.75rem; --ds-size-control-sm: 2.75rem; --ds-size-control-lg: 3rem; --ds-size-row: 2.75rem; --ds-size-nav: 2.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --ds-dur-fast: 0ms; --ds-dur-base: 0ms; --ds-dur-slow: 0ms; --ds-dur-reveal: 0ms; }
+}
+
+/* ---------- สีสถานะ: เหมือนกันทุกธีม ---------- */
+:root, [data-mode="light"] {
+  color-scheme: light;
+  --ds-danger: #c01f14;
+  --ds-on-danger: #ffffff;
+  --ds-danger-subtle: #fdeae7;
+  --ds-danger-line: #f3a29c;
+  --ds-on-danger-subtle: #851414;
+  --ds-warning: #d97706;
+  --ds-warning-ink: #8a4b00;
+  --ds-warning-subtle: #fff0cf;
+  --ds-warning-line: #ecc566;
+  --ds-on-warning-subtle: #6b4500;
+  --ds-success: #1a6b3c;
+  --ds-on-success: #ffffff;
+  --ds-success-subtle: #e0f4e6;
+  --ds-success-line: #a9d8bf;
+  --ds-on-success-subtle: #155f3a;
+  --ds-info: #0b5cad;
+  --ds-on-info: #ffffff;
+  --ds-info-subtle: #e3f0ff;
+  --ds-info-line: #a9cdf3;
+  --ds-on-info-subtle: #0a4178;
+  --ds-range-normal: #cfe9d9;
+  --ds-range-warning: #ffe2a6;
+  --ds-range-danger: #f9c9c3;
+  --ds-overlay: rgb(3 14 34 / .5);
+  --ds-shadow-raised: 0 1px 2px rgb(3 26 64 / .06), 0 8px 28px rgb(3 26 64 / .16);
+  --ds-shadow-seg: 0 1px 3px rgb(3 26 64 / .18);
+  --ds-cat-1: #257de0;
+  --ds-cat-2: #f47230;
+  --ds-cat-3: #00b894;
+  --ds-cat-4: #f2a600;
+  --ds-cat-5: #ee7fac;
+  --ds-cat-6: #008a17;
+  --ds-cat-7: #6a4ce2;
+  --ds-cat-8: #ec4647;
+}
+
+[data-mode="dark"] {
+  color-scheme: dark;
+  --ds-danger: #ff9b8f;
+  --ds-on-danger: #2a0a07;
+  --ds-danger-subtle: #4d1f1b;
+  --ds-danger-line: #8c3a36;
+  --ds-on-danger-subtle: #ffc9c4;
+  --ds-warning: #f0a020;
+  --ds-warning-ink: #f7c260;
+  --ds-warning-subtle: #40300c;
+  --ds-warning-line: #8a6414;
+  --ds-on-warning-subtle: #ffdf8f;
+  --ds-success: #7fd49b;
+  --ds-on-success: #0b2a18;
+  --ds-success-subtle: #143a23;
+  --ds-success-line: #2c6e4b;
+  --ds-on-success-subtle: #a8e6c4;
+  --ds-info: #7cc0ff;
+  --ds-on-info: #04203f;
+  --ds-info-subtle: #12355c;
+  --ds-info-line: #2f659f;
+  --ds-on-info-subtle: #cfe6ff;
+  --ds-range-normal: #1c4a30;
+  --ds-range-warning: #6a5116;
+  --ds-range-danger: #7a332c;
+  --ds-overlay: rgb(0 0 0 / .62);
+  --ds-shadow-raised: 0 1px 2px rgb(0 0 0 / .4), 0 10px 32px rgb(0 0 0 / .55);
+  --ds-shadow-seg: 0 1px 3px rgb(0 0 0 / .5);
+  --ds-cat-1: #338ced;
+  --ds-cat-2: #e76624;
+  --ds-cat-3: #00a888;
+  --ds-cat-4: #d28e05;
+  --ds-cat-5: #e24d8b;
+  --ds-cat-6: #0aac23;
+  --ds-cat-7: #9887ef;
+  --ds-cat-8: #eb6263;
+}
+
+/* ---------- ธีม ---------- */
+/* น้ำเงินคราม · Ocean */
+:root, [data-palette="ocean"] {
+  --ds-canvas: #f4f7fc;
+  --ds-surface: #ffffff;
+  --ds-surface-sunken: #eaf1fb;
+  --ds-ink: #031a40;
+  --ds-ink-muted: #4b5f7e;
+  --ds-border: #d9e3f2;
+  --ds-border-strong: #c3d1e6;
+  --ds-control: #6b809f;
+  --ds-primary: #0258bc;
+  --ds-primary-hover: #063f95;
+  --ds-on-primary: #ffffff;
+  --ds-primary-subtle: #e0edff;
+  --ds-on-primary-subtle: #063f95;
+  --ds-link: #0258bc;
+  --ds-focus: #022f78;
+  --ds-accent: #8ed2ff;
+  --ds-accent-hover: #6fc2f7;
+  --ds-on-accent: #031a40;
+  --ds-frame: #022f78;
+  --ds-frame-hover: #063f95;
+  --ds-on-frame: #ffffff;
+  --ds-on-frame-muted: #c3d7f6;
+  --ds-marker: #ffcb05;
+  --ds-chart-1: #0258bc;
+  --ds-chart-2: #9dc4f2;
+  --ds-logo-rim: #C0DAFF;
+  --ds-logo-lit: #66A4FD;
+  --ds-logo-mid: #2A78E2;
+  --ds-logo-shade: #0B59BA;
+  --ds-logo-side: #034391;
+  --ds-logo-deep: #012B62;
+  --ds-logo-ink: #FFFFFF;
+}
+[data-mode="dark"], [data-palette="ocean"][data-mode="dark"] {
+  --ds-canvas: #0a1830;
+  --ds-surface: #10233f;
+  --ds-surface-sunken: #172f54;
+  --ds-ink: #e9f0fc;
+  --ds-ink-muted: #a9bedd;
+  --ds-border: #26406a;
+  --ds-border-strong: #38568a;
+  --ds-control: #7391bd;
+  --ds-primary: #5ab8ff;
+  --ds-primary-hover: #8ed2ff;
+  --ds-on-primary: #031a40;
+  --ds-primary-subtle: #123a6d;
+  --ds-on-primary-subtle: #e0edff;
+  --ds-link: #8ed2ff;
+  --ds-focus: #c9eeff;
+  --ds-accent: #8ed2ff;
+  --ds-accent-hover: #b4e3ff;
+  --ds-on-accent: #031a40;
+  --ds-frame: #06306b;
+  --ds-frame-hover: #0b438f;
+  --ds-on-frame: #ffffff;
+  --ds-on-frame-muted: #c3d7f6;
+  --ds-marker: #ffcb05;
+  --ds-chart-1: #5ab8ff;
+  --ds-chart-2: #2b5288;
+}
+
