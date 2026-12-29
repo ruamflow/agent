@@ -206,8 +206,10 @@ try {
   await s.getByRole("link", { name: "บันทึกเป็นไฟล์" }).click()
   ok((await file).suggestedFilename() === "ruamflow-agent-log.txt", "“บันทึกเป็นไฟล์” saves the log")
   await button(s, "ตรวจตอนนี้").click()
-  await s.locator(".notice.danger, .toast:not([hidden])").first().waitFor()
-  ok(true, "“ตรวจตอนนี้” answers")
+  // Offline, GitHub's limit and "nothing newer" are all fine here, as long as it says which.
+  const answer = s.locator(".notice.danger, .toast", { hasText: /ยังไม่มีรุ่นใหม่กว่านี้|อินเทอร์เน็ต|ลองอีกครั้งภายหลัง/ }).first()
+  await answer.or(s.getByText("มีรุ่นใหม่").first()).first().waitFor()
+  ok(true, "“ตรวจตอนนี้” answers in words: " + (await answer.innerText().catch(() => "a newer version")))
   await look(s, "help")
 
   // The example page

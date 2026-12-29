@@ -36,7 +36,7 @@ const words = {
   read: ["อ่านได้แล้ว", "Card read"], readNothing: ["อ่านบัตรได้ แต่ยังไม่ได้เลือกข้อมูลที่จะแสดง", "The card was read, but no fields are ticked below."], blank: ["ไม่มีในบัตร", "Not on the card"], male: ["ชาย", "Male"], female: ["หญิง", "Female"], lifetime: ["ตลอดชีพ", "For life"], face: ["รูปถ่ายจากบัตร", "Photo from the card"],
   cardTitle: ["ข้อมูลที่เว็บขอได้", "What a site can ask for"], cid: ["เลขประจำตัวประชาชน", "ID number"], nameTh: ["ชื่อภาษาไทย", "Name in Thai"], nameEn: ["ชื่อภาษาอังกฤษ", "Name in English"], birthDate: ["วันเกิด", "Date of birth"],
   sex: ["เพศ", "Sex"], address: ["ที่อยู่", "Address"], issueDate: ["วันออกบัตร", "Issue date"], expireDate: ["วันบัตรหมดอายุ", "Expiry date"], photo: ["รูปถ่าย (อ่านช้าลง)", "Photo (slower to read)"],
-  version: ["รุ่น", "Version"], latest: ["เป็นรุ่นล่าสุดที่รู้จัก", "No newer version known"], newer: ["มีรุ่นใหม่", "New version"], check: ["ตรวจตอนนี้", "Check now"],
+  version: ["รุ่น", "Version"], latest: ["เป็นรุ่นล่าสุดที่รู้จัก", "No newer version known"], newer: ["มีรุ่นใหม่", "New version"], check: ["ตรวจตอนนี้", "Check now"], noNewer: ["ตรวจแล้ว ยังไม่มีรุ่นใหม่กว่านี้", "Checked. There is no newer version."],
   install: ["ติดตั้ง", "Install"], openPage: ["เปิดหน้าดาวน์โหลด", "Open the download page"], installing: ["กำลังดาวน์โหลด…", "Downloading…"],
   about: ["เกี่ยวกับโปรแกรม", "About"], log: ["บันทึกการทำงาน", "Activity log"], logHint: ["14 วันล่าสุด ไม่มีเนื้อหาเอกสาร", "Last 14 days, without document content"], download: ["บันทึกเป็นไฟล์", "Save to a file"],
   addressOf: ["ที่อยู่ของโปรแกรม", "Agent address"],
@@ -293,9 +293,13 @@ const views = {
   help() {
     const u = state.update
     const install = async () => { toast(t("installing")); await act("POST", "update/install", null, "") }
+    const check = async () => {
+      await act("POST", "update/check", null, "")
+      if (!problem && !state.update.newest) toast(t("noNewer"))
+    }
     return [card(h("h2", {}, t("about")),
       row(`${t("version")} ${state.version}`, u.newest ? `${t("newer")} ${u.newest}` : t("latest"),
-        !u.newest ? btn(t("check"), () => act("POST", "update/check", null, "")) : u.canInstall ? btn(t("install"), install, "main")
+        !u.newest ? btn(t("check"), check) : u.canInstall ? btn(t("install"), install, "main")
           : h("a", { className: "btn", href: u.page, target: "_blank", rel: "noreferrer" }, t("openPage"), icon("external-link"))),
       row(t("log"), t("logHint"), h("a", { className: "btn", href: "api/log" }, icon("download"), t("download"))),
       row(t("addressOf"), state.base))]

@@ -59,9 +59,28 @@ func (s *Service) Newest() string {
 // CanInstall reports whether this build can verify a download.
 func (s *Service) CanInstall() bool { return s.Key != "" }
 
+// statusError is an answer from the server that is not the file asked for.
+type statusError int
+
+func (e statusError) Error() string { return fmt.Sprintf("update: status %d", int(e)) }
+
+// Answered reports whether err came from a server that was reached, so the
+// internet connection is not the problem.
+func Answered(err error) bool {
+	var status statusError
+	return errors.As(err, &status)
+}
+
 // Check asks GitHub for the latest release. It sends nothing about the user.
+// Nothing published yet (404) means there is nothing newer, not a failure.
 func (s *Service) Check(ctx context.Context) error {
 	raw, err := s.get(ctx, s.API, 1<<20)
+	if errors.Is(err, statusError(http.StatusNotFound)) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.newest = ""
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -183,7 +202,7 @@ func (s *Service) get(ctx context.Context, url string, limit int64) ([]byte, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("update: status %d", res.StatusCode)
+		return nil, statusError(res.StatusCode)
 	}
 	b, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
 	if err == nil && int64(len(b)) > limit {
