@@ -20,35 +20,35 @@ gh variable set UPDATE_PUBLIC_KEY -R ruamflow/agent
 
 ## ทุกครั้ง
 
-ตัวอย่างนี้ใช้ 0.9.0
+ตัวอย่างนี้ใช้ 0.9.1
 
-1. เขียน `docs/releases/0.9.0.md` แล้วรวมเข้า `main`
+1. เขียน `docs/releases/0.9.1.md` แล้วรวมเข้า `main`
 2. ติด tag บน `main` แล้วรอ CI สร้างฉบับร่าง ประมาณ 10 นาที
 
 ```bash
-git tag v0.9.0 origin/main && git push origin v0.9.0
+git tag v0.9.1 origin/main && git push origin v0.9.1
 ```
 
 3. โหลดไฟล์จากฉบับร่าง แล้วลองติดตั้งกับเครื่องจริงตาม [hardware-tests.md](hardware-tests.md)
 
 ```bash
-gh release download v0.9.0 -R ruamflow/agent -D ~/Downloads/ruamflow-0.9.0
+gh release download v0.9.1 -R ruamflow/agent -D ~/Downloads/ruamflow-0.9.1
 ```
 
 4. เซ็น แล้วแนบ `SHA256SUMS` กับ `SHA256SUMS.sig` เข้าฉบับร่าง ถ้าไม่มีสองไฟล์นี้ โปรแกรมจะไม่ยอมติดตั้งรุ่นใหม่
 
 ```bash
-go run ./tools/sign sums ~/ruamflow-release.key ~/Downloads/ruamflow-0.9.0/ruamflow-agent*
+go run ./tools/sign sums ~/ruamflow-release.key ~/Downloads/ruamflow-0.9.1/ruamflow-agent*
 ```
 
 ```bash
-gh release upload v0.9.0 -R ruamflow/agent ~/Downloads/ruamflow-0.9.0/SHA256SUMS ~/Downloads/ruamflow-0.9.0/SHA256SUMS.sig
+gh release upload v0.9.1 -R ruamflow/agent ~/Downloads/ruamflow-0.9.1/SHA256SUMS ~/Downloads/ruamflow-0.9.1/SHA256SUMS.sig
 ```
 
 5. เผยแพร่
 
 ```bash
-gh release edit v0.9.0 -R ruamflow/agent --draft=false
+gh release edit v0.9.1 -R ruamflow/agent --draft=false
 ```
 
 agent ถามหารุ่นใหม่จาก GitHub โดยไม่ล็อกอิน จึงเจอรุ่นใหม่ก็ต่อเมื่อ repo เปิดสาธารณะแล้ว อย่าติ๊ก pre-release เพราะ agent จะมองไม่เห็นรุ่นนั้น
