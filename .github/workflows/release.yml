@@ -5,7 +5,19 @@ on:
   push: { tags: ["v*"] }
 permissions: { contents: read }
 jobs:
+  ready:
+    runs-on: ubuntu-24.04
+    env: { KEY: "${{ vars.UPDATE_PUBLIC_KEY }}" }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      # Installers built without the key could never update themselves.
+      - run: |
+          test "$(printf %s "$KEY" | base64 -d | wc -c)" = 32 || { echo "::error::UPDATE_PUBLIC_KEY is missing or not a key"; exit 1; }
+          test -f "docs/releases/${GITHUB_REF_NAME#v}.md" || { echo "::error::docs/releases/${GITHUB_REF_NAME#v}.md is missing"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::the tag is not on main"; exit 1; }
   build:
+    needs: ready
     strategy:
       matrix:
         include:
@@ -46,7 +58,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions: { contents: write }
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v6
         with: { path: dist, merge-multiple: true }
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --draft --title "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --notes-file "docs/releases/${GITHUB_REF_NAME#v}.md" --title "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
         env: { GH_TOKEN: "${{ github.token }}" }

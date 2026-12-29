@@ -1,30 +1,57 @@
 # ออกรุ่น
 
-เจ้าของโปรเจกต์ทำเองทุกครั้ง CI สร้างได้แค่ฉบับร่าง
+เจ้าของโปรเจกต์อนุมัติเองทุกครั้ง CI สร้างได้แค่ฉบับร่าง
 
 ## ครั้งแรกครั้งเดียว
 
-1. สร้างกุญแจเซ็นรุ่นในเครื่องของเจ้าของ แล้วสำรองไว้ที่ปลอดภัย ถ้าหาย โปรแกรมที่แจกไปแล้วจะอัปเดตเองไม่ได้อีก
+1. สร้างกุญแจเซ็นรุ่นในเครื่องของเจ้าของ แล้วสำรองไฟล์ไว้ที่ปลอดภัย ห้ามส่งให้ใคร ถ้าหาย โปรแกรมที่แจกไปแล้วจะอัปเดตเองไม่ได้อีก
 
 ```bash
 go run ./tools/sign keygen ~/ruamflow-release.key
 ```
 
-2. เอากุญแจสาธารณะที่ขึ้นบนจอไปใส่ในตัวแปร `UPDATE_PUBLIC_KEY` ของ repo ถ้าไม่ใส่ โปรแกรมจะแค่พาไปหน้าดาวน์โหลด ไม่ติดตั้งให้
+2. ใส่กุญแจสาธารณะที่ขึ้นบนจอในตัวแปร `UPDATE_PUBLIC_KEY` ของ repo ถ้าไม่ใส่ CI จะไม่สร้างรุ่นให้
+
+```bash
+gh variable set UPDATE_PUBLIC_KEY -R ruamflow/agent
+```
+
+3. ก่อนเผยแพร่รุ่นแรก เปิด repo เป็นสาธารณะ (Settings > General > Danger Zone) แล้วเปิด Private vulnerability reporting (Settings > Advanced Security) โค้ด issue PR และ log ของ CI ทั้งหมดจะเห็นได้ทุกคน
 
 ## ทุกครั้ง
 
-1. ติด tag เช่น `v1.0.0` แล้วรอ CI สร้าง release ฉบับร่าง
-2. โหลดไฟล์ทั้งหมดจากฉบับร่างลงโฟลเดอร์เปล่า แล้วลองติดตั้งกับเครื่องจริงตาม [hardware-tests.md](hardware-tests.md)
-3. เซ็น แล้วแนบ `SHA256SUMS` กับ `SHA256SUMS.sig` เข้าฉบับร่าง
+ตัวอย่างนี้ใช้ 0.9.0
+
+1. เขียน `docs/releases/0.9.0.md` แล้วรวมเข้า `main`
+2. ติด tag บน `main` แล้วรอ CI สร้างฉบับร่าง ประมาณ 10 นาที
 
 ```bash
-go run ./tools/sign sums ~/ruamflow-release.key ~/Downloads/release/*
+git tag v0.9.0 origin/main && git push origin v0.9.0
 ```
 
-4. กดเผยแพร่
+3. โหลดไฟล์จากฉบับร่าง แล้วลองติดตั้งกับเครื่องจริงตาม [hardware-tests.md](hardware-tests.md)
 
-agent ถามหารุ่นใหม่จาก GitHub โดยไม่ล็อกอิน จึงเจอรุ่นใหม่ก็ต่อเมื่อ repo เปิดสาธารณะแล้ว
+```bash
+gh release download v0.9.0 -R ruamflow/agent -D ~/Downloads/ruamflow-0.9.0
+```
+
+4. เซ็น แล้วแนบ `SHA256SUMS` กับ `SHA256SUMS.sig` เข้าฉบับร่าง ถ้าไม่มีสองไฟล์นี้ โปรแกรมจะไม่ยอมติดตั้งรุ่นใหม่
+
+```bash
+go run ./tools/sign sums ~/ruamflow-release.key ~/Downloads/ruamflow-0.9.0/ruamflow-agent*
+```
+
+```bash
+gh release upload v0.9.0 -R ruamflow/agent ~/Downloads/ruamflow-0.9.0/SHA256SUMS ~/Downloads/ruamflow-0.9.0/SHA256SUMS.sig
+```
+
+5. เผยแพร่
+
+```bash
+gh release edit v0.9.0 -R ruamflow/agent --draft=false
+```
+
+agent ถามหารุ่นใหม่จาก GitHub โดยไม่ล็อกอิน จึงเจอรุ่นใหม่ก็ต่อเมื่อ repo เปิดสาธารณะแล้ว อย่าติ๊ก pre-release เพราะ agent จะมองไม่เห็นรุ่นนั้น
 
 ## คำเตือนตอนติดตั้ง
 

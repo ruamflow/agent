@@ -2,7 +2,7 @@ name: ruamflow-agent
 arch: ${ARCH}
 version: ${VERSION}
 section: utils
-maintainer: RuamFlow <noreply@ruamflow.com>
+maintainer: RuamFlow <noreply@users.noreply.github.com>
 description: Lets paired web apps use this computer's printers, cash drawer, card reader and scanners.
 homepage: https://github.com/ruamflow/agent
 license: Apache-2.0
