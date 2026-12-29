@@ -469,6 +469,24 @@ func TestCardArrivesAsItHappens(t *testing.T) {
 	t.Error("the reader is still in use after the last page closed")
 }
 
+// One open page follows card after card, with no new request.
+func TestCardsOneAfterAnother(t *testing.T) {
+	w := newWorld(t)
+	token := w.pair()
+	page := w.listen(token, "cid")
+	defer page.close()
+	page.want("waiting")
+	for range 5 {
+		w.inserted.Store(true)
+		page.want("reading", "card")
+		w.inserted.Store(false)
+		page.want("removed")
+	}
+	if opened, _ := w.reader.Sessions(); opened != 1 {
+		t.Errorf("the reader was opened %d times", opened)
+	}
+}
+
 func TestPhoto(t *testing.T) {
 	w := newWorld(t)
 	token := w.pair()
