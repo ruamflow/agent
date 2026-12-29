@@ -1,7 +1,7 @@
 name: CI
 on:
   push: { branches: [main] }
-  pull_request:
+  pull_request: { types: [opened, synchronize, reopened, labeled] } # labeled: test-macos starts at once
   workflow_dispatch:
     inputs:
       macos: { type: boolean, default: false, description: Also test on macOS (costs ten times the minutes) }
