@@ -3,6 +3,7 @@ package card
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -68,6 +69,7 @@ type Service struct {
 	options *smc.OptionsStore
 	control chan smc.Control
 	last    Event
+	warned  string          // used by run only
 	data    *model.Personal // kept only while the card is in and someone listens
 }
 
@@ -173,10 +175,18 @@ func (s *Service) run(ctx context.Context, previous <-chan struct{}, stopped cha
 	}
 }
 
+// warn logs a problem once, not on every try.
+func (s *Service) warn(err error) {
+	if text := fmt.Sprint(err); text != s.warned {
+		s.warned = text
+		slog.Warn("card reader", "err", text)
+	}
+}
+
 func (s *Service) session(ctx context.Context) {
 	t, err := s.open()
 	if err != nil {
-		slog.Warn("card reader", "err", err)
+		s.warn(err)
 		s.emit(ctx, Event{Type: "error", Error: fault.NoCardReader}, nil)
 		return
 	}
@@ -196,7 +206,7 @@ func (s *Service) session(ctx context.Context) {
 			s.translate(ctx, m)
 		case err := <-done:
 			if ctx.Err() == nil {
-				slog.Warn("card reader stopped", "err", err)
+				s.warn(err)
 			}
 			return
 		}

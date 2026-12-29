@@ -16,10 +16,11 @@ jobs:
       - run: npx -y @redocly/cli@2 lint api/openapi.yaml
       - run: docker build -q -t agent-linux test/linux
       - run: docker run --rm -v "$PWD":/src agent-linux /src/test/linux/run.sh
-      - name: Build and install the package
+      - name: Check for known vulnerabilities, build and install the package
         run: |
           docker run --rm -v "$PWD":/src -w /src agent-linux bash -ec '
             export GOFLAGS=-buildvcs=false
+            go run golang.org/x/vuln/cmd/govulncheck@latest ./cmd/ruamflow-agent
             packaging/linux/build.sh 0.0.1
             apt-get install -y -qq --no-install-recommends ./dist/*.deb >/dev/null
             test "$(ruamflow-agent version)" = 0.0.1
@@ -44,6 +45,7 @@ jobs:
           Add-Printer -Name 'CI Receipt' -DriverName 'Generic / Text Only' -PortName C:\ruamflow\receipt.bin
       - run: go vet ./...
       - run: go test ./...
+      - run: go test -v -run Spooler ./internal/printer
         env: { RUAMFLOW_TEST_WINDOWS: "1" }
       - name: Build the installer
         shell: pwsh
@@ -52,7 +54,8 @@ jobs:
           packaging/windows/build.ps1 -Version 0.0.1
       - name: Install, crash, update, quit and uninstall
         shell: pwsh
-        run: packaging/windows/smoke.ps1 -Setup dist\ruamflow-agent-setup-0.0.1.exe
+        timeout-minutes: 5
+        run: packaging/windows/smoke.ps1 -Setup .\dist\ruamflow-agent-setup-0.0.1.exe
   macos:
     if: inputs.macos
     runs-on: macos-15
