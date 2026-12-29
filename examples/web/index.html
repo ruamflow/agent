@@ -22,6 +22,7 @@
 <section>
   <h2>3. บัตรประชาชน</h2>
   <button id="card">รอเสียบบัตร</button> <button id="stop" disabled>หยุดรอ</button>
+  <p>อีกแบบคือ <a href="register.html">หน้าลงทะเบียนที่รอบัตรเอง</a> ไม่ต้องกดปุ่ม</p>
 </section>
 <h2>ผล</h2>
 <pre id="out" role="status"></pre>
@@ -68,18 +69,20 @@
   })
   $("drawer").onclick = run(async () => { await agent.openDrawer(); show("สั่งเปิดลิ้นชักแล้ว") })
 
-  // Listen only while this tab is in view: a card must not show up in a hidden tab.
-  let wanted = false
-  let listening
-  const follow = run(async () => {
-    if (!wanted || document.hidden) return listening?.abort()
-    listening = new AbortController()
-    await agent.listenCard("cid,nameTh,birthDate", (event, data) => {
-      show({ waiting: "เสียบบัตรได้เลย", reading: "กำลังอ่าน อย่าเพิ่งดึงบัตรออก", removed: "ดึงบัตรออกแล้ว" }[event] ?? data.message?.th ?? data)
-    }, listening.signal)
-  })
-  document.addEventListener("visibilitychange", follow)
-  $("card").onclick = (e) => { wanted = true; $("card").disabled = true; $("stop").disabled = false; follow(e) }
-  $("stop").onclick = (e) => { wanted = false; $("card").disabled = false; $("stop").disabled = true; follow(e); show("หยุดรอแล้ว") }
+  let stop
+  $("card").onclick = () => {
+    $("card").disabled = true
+    $("stop").disabled = false
+    stop = agent.followCard("cid,nameTh,birthDate", (event, data) => {
+      const text = { waiting: "เสียบบัตรได้เลย", reading: "กำลังอ่าน อย่าเพิ่งดึงบัตรออก", removed: "ดึงบัตรออกแล้ว" }[event]
+      show(text ?? (event === "card" ? data : (data.message.th ?? data.message)))
+    })
+  }
+  $("stop").onclick = () => {
+    stop()
+    $("card").disabled = false
+    $("stop").disabled = true
+    show("หยุดรอแล้ว")
+  }
 </script>
 </html>

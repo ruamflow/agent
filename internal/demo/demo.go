@@ -132,6 +132,8 @@ func (Scanner) Scan(ctx context.Context, device string, _ scan.Options, page fun
 // CardReader is a reader whose card is in while Present says so.
 type CardReader struct {
 	Present func() bool
+	// CID is the number on the card. Without it every card is the same one.
+	CID func() string
 	// Opened and Closed count sessions, to show the reader is free when nobody listens.
 	mu             sync.Mutex
 	opened, closed int
@@ -155,7 +157,7 @@ func (r *CardReader) Sessions() (opened, closed int) {
 type reader struct{ r *CardReader }
 
 func (t *reader) ListReaders() ([]string, error)         { return []string{"Demo Reader"}, nil }
-func (t *reader) Connect(string) (transport.Card, error) { return &chip{}, nil }
+func (t *reader) Connect(string) (transport.Card, error) { return &chip{cid: t.r.CID}, nil }
 func (t *reader) Close() error {
 	t.r.mu.Lock()
 	defer t.r.mu.Unlock()
@@ -184,7 +186,10 @@ func (t *reader) wait(ctx context.Context, want bool) (int, error) {
 }
 
 // chip answers the commands of a Thai ID card.
-type chip struct{ next []byte }
+type chip struct {
+	cid  func() string
+	next []byte
+}
 
 func (*chip) Status() (transport.Status, error) {
 	return transport.Status{Atr: []byte{0x3b, 0x78, 0x18}}, nil
@@ -196,8 +201,12 @@ func (c *chip) Transmit(cmd []byte) ([]byte, error) {
 		return append(c.next, 0x90, 0x00), nil
 	}
 	p := apdu.PersonalCMD
+	cid := "0000000000001"
+	if c.cid != nil {
+		cid = c.cid()
+	}
 	for want, value := range map[*[]byte]string{
-		&p.Cid:        "0000000000001",
+		&p.Cid:        cid,
 		&p.NameThai:   "นาย#ทดสอบ##ระบบดี",
 		&p.NameEng:    "Mr.#Thotsop##Rabopdee",
 		&p.Dob:        "25270312",

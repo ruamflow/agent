@@ -4,6 +4,7 @@
 //	go run ./cmd/agent-demo tmp/demo
 //
 // Put a card in with "touch tmp/demo/card" and take it out by removing the file.
+// Write 13 digits into the file for another person's card.
 package main
 
 import (
@@ -36,10 +37,16 @@ func run(home string) error {
 		return err
 	}
 	os.Setenv("RUAMFLOW_AGENT_HOME", home)
-	reader := &demo.CardReader{Present: func() bool {
-		_, err := os.Stat(filepath.Join(home, "card"))
-		return err == nil
-	}}
+	slot := filepath.Join(home, "card")
+	reader := &demo.CardReader{
+		Present: func() bool { _, err := os.Stat(slot); return err == nil },
+		CID: func() string {
+			if b, err := os.ReadFile(slot); err == nil && len(b) >= 13 {
+				return string(b[:13])
+			}
+			return "0000000000001"
+		},
+	}
 	// Orders are JSON lines, such as {"do":"open","page":"sites"}. Ctrl-D ends it.
 	return app.Serve("0.0.0-demo", home, filepath.Join(home, "log"), false, app.Devices{
 		Printers: &demo.Printer{Before: func(context.Context, printer.Doc) error {

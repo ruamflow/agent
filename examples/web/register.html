@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ตัวอย่างหน้าลงทะเบียนที่รอบัตรเอง</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 560px; margin: 32px auto; padding: 0 16px; color: #16202e; }
+  button, input { font: inherit; padding: 6px 12px; box-sizing: border-box; }
+  label { display: block; margin: 12px 0; }
+  label input { display: block; width: 100%; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border: 1px solid #ccd3dc; border-radius: 8px; padding: 8px 12px; margin: 12px 0; }
+  .bar span { flex: 1 1 220px; }
+  #offer { background: #fff6dc; border-color: #d9b44a; }
+  [hidden] { display: none; }
+</style>
+<h1>ลงทะเบียน</h1>
+<div class="bar">
+  <span id="state" role="status"></span>
+  <a id="connect" href="index.html" hidden>เชื่อมต่อเครื่องอ่านบัตร</a>
+</div>
+<div class="bar" id="offer" role="alert" hidden>
+  <span id="who"></span>
+  <button id="use">ใช้ข้อมูลจากบัตร</button> <button id="keep">เก็บข้อมูลเดิม</button>
+</div>
+<form id="form" autocomplete="off">
+  <label>เลขประจำตัวประชาชน <input name="cid" inputmode="numeric" /></label>
+  <label>คำนำหน้า <input name="prefix" /></label>
+  <label>ชื่อ <input name="first" /></label>
+  <label>นามสกุล <input name="last" /></label>
+  <label>วันเกิด (ปี-เดือน-วัน ค.ศ.) <input name="birthDate" /></label>
+  <button>บันทึก</button>
+</form>
+<script type="module">
+  import { followCard, paired } from "./agent.js"
+  const $ = (id) => document.getElementById(id)
+  const inputs = [...$("form").querySelectorAll("input")]
+  const state = (text, help = false) => {
+    $("state").textContent = text
+    $("connect").hidden = !help
+  }
+
+  let offered // a card waiting for the user's answer
+  let done // the card of the person just saved, which may still be in the reader
+
+  function fill(card) {
+    const values = { cid: card.cid, ...card.nameTh, birthDate: card.birthDate }
+    for (const i of inputs) i.value = values[i.name] ?? ""
+    offer(null)
+  }
+
+  function offer(card) {
+    offered = card
+    $("offer").hidden = !card
+    if (card) $("who").textContent = `อ่านบัตรของ ${card.nameTh?.first ?? card.cid} ${card.nameTh?.last ?? ""} ได้แล้ว`
+  }
+
+  // Never write over what someone typed without asking.
+  function onCard(card) {
+    state("อ่านบัตรแล้ว ดึงบัตรออกได้")
+    if ($("form").cid.value === card.cid) return offer(null) // the same person, maybe with corrections
+    const empty = inputs.every((i) => !i.value.trim())
+    if (empty && card.cid !== done) fill(card)
+    else offer(card)
+  }
+
+  $("use").onclick = () => fill(offered)
+  $("keep").onclick = () => offer(null)
+  $("form").onsubmit = (e) => {
+    e.preventDefault()
+    done = $("form").cid.value // send the form to your own server here
+    $("form").reset()
+    offer(null)
+    $("form").cid.focus()
+  }
+
+  // The browser asks the user before a site may reach a local program. Pairing is
+  // where that happens, so a page that was never paired shows a link and waits.
+  if (!paired()) state("ยังไม่ได้เชื่อมต่อเครื่องอ่านบัตร พิมพ์ข้อมูลเองได้", true)
+  else {
+    state("กำลังเชื่อมต่อเครื่องอ่านบัตร…")
+    followCard("cid,nameTh,birthDate", (event, data) => {
+      if (event === "card") onCard(data)
+      if (event === "waiting") state("พร้อมอ่านบัตร เสียบได้เลย")
+      if (event === "reading") state("กำลังอ่าน อย่าเพิ่งดึงบัตรออก")
+      if (event === "removed") {
+        done = undefined
+        state("พร้อมอ่านบัตร เสียบได้เลย") // the form stays: staff often hand the card back early
+      }
+      if (event === "error") state(`${data.message.th} พิมพ์ข้อมูลเองได้`)
+      if (event === "offline") state("ต่อเครื่องอ่านบัตรไม่ได้ กำลังลองใหม่ พิมพ์ข้อมูลเองได้")
+      if (event === "refused") state(`${data.message} พิมพ์ข้อมูลเองได้`, true)
+    })
+  }
+</script>
+</html>
