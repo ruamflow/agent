@@ -54,6 +54,8 @@ func run(pkg string) error {
 		return err
 	}
 	dirs["Go standard library"] = string(root[:len(root)-1])
+	dirs["IBM Plex Sans Thai fonts"] = "internal/settings/web/ds/fonts"
+	dirs["Lucide icons"] = "internal/settings/web/ds/icons"
 	names := make([]string, 0, len(dirs))
 	for n := range dirs {
 		names = append(names, n)

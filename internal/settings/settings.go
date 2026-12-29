@@ -26,6 +26,16 @@ import (
 //go:embed web
 var files embed.FS
 
+// Look returns the style sheets, fonts and icons of the page, which the demo
+// shares with the example pages.
+func Look() fs.FS {
+	look, err := fs.Sub(files, "web/ds")
+	if err != nil {
+		panic(err) // embedded at build time
+	}
+	return look
+}
+
 // Owner is the origin of the test pages the user prints here.
 const Owner = "settings"
 

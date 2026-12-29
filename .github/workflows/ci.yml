@@ -16,6 +16,12 @@ jobs:
       - run: npx -y @redocly/cli@2 lint api/openapi.yaml
       - run: docker build -q -t agent-linux test/linux
       - run: docker run --rm -v "$PWD":/src agent-linux /src/test/linux/run.sh
+      - name: Click every control of the settings and example pages in Chrome
+        timeout-minutes: 5
+        run: |
+          docker run --rm -v "$PWD":/src -w /src -e GOFLAGS=-buildvcs=false agent-linux go build -o test/ui/agent-demo ./cmd/agent-demo
+          sudo apt-get install -y -qq --no-install-recommends libpcsclite1 >/dev/null
+          cd test/ui && npm ci --no-audit --no-fund && node run.mjs ./agent-demo
       - name: Check for known vulnerabilities, build and install the package
         run: |
           docker run --rm -v "$PWD":/src -w /src agent-linux bash -ec '

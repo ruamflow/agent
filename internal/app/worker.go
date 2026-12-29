@@ -171,7 +171,7 @@ func (w *worker) run(in io.Reader, resume bool) error {
 	go w.checkUpdates(ctx)
 	go w.watch(ctx)
 	if first {
-		w.tell(report{Open: w.settings.Link("printers")})
+		w.tell(report{Open: w.settings.Link("printers"), First: true})
 	}
 
 	stopping := make(chan bool, 1) // true when the tray asked, false when it is gone

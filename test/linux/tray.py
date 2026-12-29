@@ -5,7 +5,13 @@ from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 
 agent, home = sys.argv[1], tempfile.mkdtemp()
-env = dict(os.environ, RUAMFLOW_AGENT_HOME=home, LANG="th_TH.UTF-8")
+# A browser that only writes down what it was asked to open.
+opened = home + "/opened"
+os.mkdir(home + "/bin")
+with open(home + "/bin/xdg-open", "w") as f:
+    f.write(f'#!/bin/sh\necho "$1" >> {opened}\n')
+os.chmod(home + "/bin/xdg-open", 0o755)
+env = dict(os.environ, RUAMFLOW_AGENT_HOME=home, LANG="th_TH.UTF-8", PATH=home + "/bin:" + os.environ["PATH"])
 DBusGMainLoop(set_as_default=True)
 bus = dbus.SessionBus()
 items = []
@@ -63,6 +69,14 @@ def click(label):
 until("the worker answers", healthy)
 until("the menu is in Thai and ready", lambda: "พร้อมใช้งาน" in labels())
 print("     menu:", [x for x in labels() if x])
+assert not os.path.exists(opened), "a quiet start must not open a browser"
+# The program starts with --quiet at every sign-in, and its menu must still work.
+for label, page in [("ตั้งค่า…", "printers"), ("จับคู่กับเว็บ…", "sites"), ("พิมพ์ทดสอบ…", "printers")]:
+    if os.path.exists(opened):
+        os.remove(opened)
+    click(label)
+    url = until(label + " opens its page", lambda: os.path.exists(opened) and open(opened).read().strip())
+    assert url.endswith("page=" + page), url
 click("หยุดรับงานชั่วคราว")
 until("pause changes the menu", lambda: "รับงานต่อ" in labels())
 click("รับงานต่อ")

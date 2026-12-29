@@ -23,7 +23,9 @@ flowchart LR
 | `cmd/agent-demo` `internal/demo` | agent กับอุปกรณ์จำลอง สำหรับทำหน้าเว็บและเทสต์ |
 | `internal/app` | ไอคอน เมนู ดูแลตัวลูก และประกอบ worker |
 | `internal/api` | เส้นทางตาม `api/openapi.yaml` จับคู่ และตรวจสิทธิ์ |
-| `internal/settings` | หน้าตั้งค่า |
+| `internal/settings` | หน้าตั้งค่า ส่วนที่หน้าตัวอย่างใช้ร่วมอยู่ใน `web/ds` |
+| `tools/design` | คัดลอกสี ฟอนต์ และไอคอนจาก design system กลาง |
+| `test/ui` | กดทุกปุ่มของหน้าตั้งค่าและหน้าตัวอย่างใน Chrome |
 | `internal/config` | ไฟล์ค่าที่ตั้ง |
 | `internal/queue` | คิวงานพิมพ์และเลขงาน |
 | `internal/printer` | สั่งเครื่องพิมพ์: GDI บน Windows, CUPS บน macOS และ Linux |

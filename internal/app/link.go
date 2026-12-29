@@ -28,7 +28,8 @@ type order struct {
 
 // report is what the worker tells the tray.
 type report struct {
-	Open   string  `json:"open,omitempty"` // an address for the browser
+	Open   string  `json:"open,omitempty"`  // an address for the browser
+	First  bool    `json:"first,omitempty"` // Open is the welcome page, which nobody asked for
 	Quit   bool    `json:"quit,omitempty"`
 	Status *status `json:"status,omitempty"`
 }

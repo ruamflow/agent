@@ -99,6 +99,13 @@ func (p *Printer) Printed() []printer.Doc {
 	return append([]printer.Doc(nil), p.Docs...)
 }
 
+// Pulsed returns how often the drawer was opened.
+func (p *Printer) Pulsed() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return len(p.Pulses)
+}
+
 func known(id string) bool {
 	for _, p := range printers {
 		if p.ID == id {
@@ -128,6 +135,12 @@ func (Scanner) Scan(ctx context.Context, device string, _ scan.Options, page fun
 	}
 	return nil
 }
+
+// The two people who have a demo card. No real number starts with 0.
+const (
+	First  = "0000000000001"
+	Second = "0000000000002"
+)
 
 // CardReader is a reader whose card is in while Present says so.
 type CardReader struct {
@@ -201,16 +214,20 @@ func (c *chip) Transmit(cmd []byte) ([]byte, error) {
 		return append(c.next, 0x90, 0x00), nil
 	}
 	p := apdu.PersonalCMD
-	cid := "0000000000001"
+	cid := First
 	if c.cid != nil {
 		cid = c.cid()
 	}
+	thaiName, english, born, sex := "นาย#ทดสอบ##ระบบดี", "Mr.#Thotsop##Rabopdee", "25270312", "1"
+	if cid == Second {
+		thaiName, english, born, sex = "นางสาว#ตัวอย่าง##ใจดี", "Miss#Tuayang##Jaidee", "25350720", "2"
+	}
 	for want, value := range map[*[]byte]string{
 		&p.Cid:        cid,
-		&p.NameThai:   "นาย#ทดสอบ##ระบบดี",
-		&p.NameEng:    "Mr.#Thotsop##Rabopdee",
-		&p.Dob:        "25270312",
-		&p.Gender:     "1",
+		&p.NameThai:   thaiName,
+		&p.NameEng:    english,
+		&p.Dob:        born,
+		&p.Gender:     sex,
 		&p.CardIssuer: "ท้องถิ่นเขตตัวอย่าง",
 		&p.IssueDate:  "25650101",
 		&p.ExpireDate: "99999999",

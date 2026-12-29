@@ -1,14 +1,16 @@
 // Command agent-demo runs the agent with made-up devices, for building a web app
-// without a printer or card reader. It keeps its files in one folder:
+// without a printer or card reader:
 //
 //	go run ./cmd/agent-demo tmp/demo
 //
-// Put a card in with "touch tmp/demo/card" and take it out by removing the file.
-// Write 13 digits into the file for another person's card.
+// It opens the example pages, which have buttons for putting a card in and show
+// what came out of the printer. It has no tray icon. Its files stay in one folder,
+// and a file named "card" there is the card, with the 13 digits in it.
 package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -17,22 +19,26 @@ import (
 	"github.com/ruamflow/agent/internal/app"
 	"github.com/ruamflow/agent/internal/card"
 	"github.com/ruamflow/agent/internal/demo"
+	"github.com/ruamflow/agent/internal/desktop"
 	"github.com/ruamflow/agent/internal/printer"
 	"github.com/ruamflow/agent/internal/scan"
 )
 
 func main() {
+	port := flag.Int("port", 8080, "port of the example pages")
+	quiet := flag.Bool("no-open", false, "do not open a browser")
+	flag.Parse()
 	home := "tmp/demo"
-	if len(os.Args) > 1 {
-		home = os.Args[1]
+	if flag.NArg() > 0 {
+		home = flag.Arg(0)
 	}
-	if err := run(home); err != nil {
+	if err := run(home, *port, !*quiet); err != nil {
 		fmt.Fprintln(os.Stderr, "agent-demo:", err)
 		os.Exit(1)
 	}
 }
 
-func run(home string) error {
+func run(home string, port int, open bool) error {
 	if err := os.MkdirAll(filepath.Join(home, "log"), 0o700); err != nil {
 		return err
 	}
@@ -44,16 +50,27 @@ func run(home string) error {
 			if b, err := os.ReadFile(slot); err == nil && len(b) >= 13 {
 				return string(b[:13])
 			}
-			return "0000000000001"
+			return demo.First
 		},
 	}
-	// Orders are JSON lines, such as {"do":"open","page":"sites"}. Ctrl-D ends it.
+	printers := &demo.Printer{Before: func(context.Context, printer.Doc) error {
+		time.Sleep(time.Second) // long enough to see it print
+		return nil
+	}}
+	s := newSite(slot, printers)
+	url, err := s.listen(port)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("\n  Example pages: %s\n  Press Ctrl-C to stop.\n\n", url)
+	if open {
+		if err := desktop.OpenURL(url); err != nil {
+			fmt.Fprintln(os.Stderr, "open the address above yourself:", err)
+		}
+	}
 	return app.Serve("0.0.0-demo", home, filepath.Join(home, "log"), false, app.Devices{
-		Printers: &demo.Printer{Before: func(context.Context, printer.Doc) error {
-			time.Sleep(time.Second) // long enough to see it print
-			return nil
-		}},
-		Cards: card.NewWith(reader.Open),
-		Scans: scan.New(demo.Scanner{}),
-	}, os.Stdin, os.Stdout)
+		Printers: printers,
+		Cards:    card.NewWith(reader.Open),
+		Scans:    scan.New(demo.Scanner{}),
+	}, s.orders, s)
 }

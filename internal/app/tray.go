@@ -27,8 +27,8 @@ const (
 	crashWindow = 5 * time.Minute
 )
 
-// Tray shows the icon and keeps the worker running. With quiet it never opens a
-// browser by itself, which suits tests and a start at login.
+// Tray shows the icon and keeps the worker running. With quiet it does not open
+// the welcome page, which suits tests and a start at login. The menu always works.
 func Tray(version string, quiet bool) error {
 	home, err := desktop.DataDir()
 	if err != nil {
@@ -206,7 +206,7 @@ func (t *tray) run() {
 				t.stop()
 				return
 			}
-			if r.Open != "" && !t.quiet {
+			if r.Open != "" && !(r.First && t.quiet) {
 				if err := desktop.OpenURL(r.Open); err != nil {
 					slog.Error("open browser", "err", err)
 				}

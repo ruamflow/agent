@@ -1,71 +1,62 @@
+import { ask, badge, empty, h, icon, notice, shell, toast } from "./ds/ui.js"
+
 const words = {
-  title: ["ตั้งค่า RuamFlow Agent", "RuamFlow Agent settings"],
+  title: ["ตั้งค่า RuamFlow Agent", "RuamFlow Agent settings"], menu: ["เมนู", "Menu"], more: ["เพิ่มเติม", "More"], close: ["ปิด", "Close"],
   general: ["ทั่วไป", "General"], printers: ["เครื่องพิมพ์", "Printers"], jobs: ["งานพิมพ์", "Print jobs"],
   drawer: ["ลิ้นชัก", "Cash drawer"], sites: ["เว็บที่จับคู่", "Paired sites"], card: ["บัตรประชาชน", "ID card"], help: ["ช่วยเหลือ", "Help"],
-  closed: ["หน้านี้หมดอายุแล้ว เปิดใหม่โดยกดไอคอน RuamFlow Agent แล้วเลือก “ตั้งค่า…”", "This page has expired. Open it again from the RuamFlow Agent icon: “Settings…”."],
+  closed: ["หน้านี้หมดอายุแล้ว", "This page has expired"],
+  closedHint: ["เปิดใหม่โดยกดไอคอน RuamFlow Agent ที่แถบเมนูหรือข้างนาฬิกา แล้วเลือก “ตั้งค่า…”", "Open it again from the RuamFlow Agent icon in the menu bar or next to the clock: “Settings…”."],
   saved: ["บันทึกแล้ว", "Saved"], save: ["บันทึก", "Save"], cancel: ["ยกเลิก", "Cancel"],
   language: ["ภาษา", "Language"], system: ["ตามระบบ", "Same as system"],
   autostart: ["เปิดเองเมื่อเข้าเครื่อง", "Start when I sign in"], checkUpdates: ["ตรวจหารุ่นใหม่วันละครั้ง", "Check for updates daily"],
+  autostartHint: ["ไอคอนจะพร้อมใช้ทุกครั้งที่เปิดเครื่อง", "The icon is ready every time you turn the computer on"], checkUpdatesHint: ["แจ้งที่เมนูเมื่อมีรุ่นใหม่ ไม่ติดตั้งเอง", "The menu tells you about a new version. It never installs by itself."],
   start: ["เริ่มใช้งาน", "Get started"],
   step1: ["จับคู่กับเว็บที่ใช้งาน", "Pair with your web app"], step2: ["เลือกเครื่องพิมพ์ให้เอกสารแต่ละชนิด", "Choose a printer for each document"],
   step3: ["พิมพ์ทดสอบ แล้ววัดด้วยไม้บรรทัด", "Print a test page and measure it"],
   documents: ["เอกสารแต่ละชนิดออกเครื่องไหน", "Which printer each document uses"],
-  noDocuments: ["ยังไม่มีรายการ เว็บจะส่งชนิดเอกสารมาให้หลังจับคู่", "Nothing yet. The web app sends its documents after pairing."],
+  noDocuments: ["ยังไม่มีเอกสาร", "No documents yet"], noDocumentsHint: ["เว็บจะส่งชนิดเอกสารมาให้หลังจับคู่ แล้วค่อยเลือกเครื่องพิมพ์ที่นี่", "The web app sends its documents after pairing. Then choose a printer for each one here."],
   notChosen: ["ยังไม่ได้เลือก", "Not chosen"], missing: ["ไม่พบเครื่องนี้", "Printer not found"],
-  all: ["เครื่องพิมพ์ในเครื่องนี้", "Printers on this computer"], none: ["ไม่พบเครื่องพิมพ์ เพิ่มเครื่องพิมพ์ในระบบก่อน", "No printers found. Add one in your system settings first."],
-  test: ["พิมพ์ทดสอบ", "Print test"], paper: ["ขนาดกระดาษ", "Paper size"],
-  shift: ["ขยับตำแหน่ง (มม.)", "Move the print (mm)"], right: ["ไปทางขวา", "Right"], down: ["ลงล่าง", "Down"],
-  shiftHint: ["กรอบบนใบทดสอบต้องห่างขอบกระดาษ 5 มม. ทุกด้าน ใส่ค่าติดลบเพื่อขยับไปทางซ้ายหรือขึ้นบน", "The frame on the test page must be 5 mm from every edge. Use a negative number to move left or up."],
+  all: ["เครื่องพิมพ์ในเครื่องนี้", "Printers on this computer"], none: ["ไม่พบเครื่องพิมพ์", "No printers found"], noneHint: ["เพิ่มเครื่องพิมพ์ในหน้าตั้งค่าของระบบก่อน แล้วจะขึ้นที่นี่เอง", "Add one in your system settings and it shows up here."],
+  test: ["พิมพ์ทดสอบ", "Print test"], paper: ["ขนาดที่ใช้ทดสอบ", "Test paper size"], main: ["เครื่องหลัก", "Default"],
+  shift: ["ปรับตำแหน่ง…", "Adjust position…"], shiftOf: ["ปรับตำแหน่งพิมพ์ของ", "Adjust the print position of"], right: ["ไปทางขวา (มม.)", "Right (mm)"], down: ["ลงล่าง (มม.)", "Down (mm)"], toRight: ["ขยับขวา", "Moved right"], toLeft: ["ขยับซ้าย", "Moved left"], toBottom: ["ขยับลง", "Moved down"], toTop: ["ขยับขึ้น", "Moved up"],
+  testHint: ["วัดด้วยไม้บรรทัด กรอบบนใบทดสอบต้องห่างขอบกระดาษ 5 มม. ทุกด้าน", "Measure it: the frame on the test page must be 5 mm from every edge."], shiftHint: ["ใส่ค่าติดลบเพื่อขยับไปทางซ้ายหรือขึ้นบน", "Use a negative number to move left or up."],
   sent: ["ส่งพิมพ์แล้ว", "Sent to the printer"],
-  noJobs: ["ไม่มีงานพิมพ์ใน 7 วันที่ผ่านมา", "No print jobs in the last 7 days"],
-  resume: ["พิมพ์", "Print"], fromCopy: ["เริ่มจากชุดที่", "From copy"], drop: ["ทิ้งงาน", "Discard"],
+  noJobs: ["ไม่มีงานพิมพ์ใน 7 วันที่ผ่านมา", "No print jobs in the last 7 days"], stuck: ["ต้องดูก่อน", "Needs attention"], recent: ["7 วันที่ผ่านมา", "Last 7 days"], sending: ["สั่งพิมพ์อีกครั้งแล้ว", "Printing again"], dropped: ["ทิ้งงานแล้ว", "Discarded"],
+  resume: ["พิมพ์งานนี้", "Print it"], fromCopy: ["เริ่มจากชุดที่", "From copy"], drop: ["ทิ้งงาน…", "Discard…"], dropAsk: ["ทิ้งงานพิมพ์นี้ใช่ไหม", "Discard this print job?"], dropHint: ["งานนี้จะไม่ถูกพิมพ์ ถ้าต้องการอีกต้องสั่งจากหน้าเว็บใหม่", "It will not print. To get it again, send it from the web app."], dropYes: ["ทิ้งงาน", "Discard"],
   drawerPrinter: ["ต่อกับเครื่องพิมพ์", "Connected to"], noDrawer: ["ไม่มีลิ้นชัก", "No drawer"], pin: ["ขาที่ใช้", "Pin"],
-  pinHint: ["ลองเปิดทีละขา ใช้ขาที่ลิ้นชักเด้งออก", "Try each pin and keep the one that opens the drawer."], tryOpen: ["ลองเปิด", "Try it"], opened: ["ส่งคำสั่งเปิดลิ้นชักแล้ว", "Sent the open command"],
-  pair: ["จับคู่กับเว็บ…", "Pair a site…"], pairHint: ["ใส่รหัสนี้ในหน้าเว็บ ใช้ได้ถึง", "Enter this code in the web app before"],
+  pinHint: ["ลองเปิดทีละขา ใช้ขาที่ลิ้นชักเด้งออก", "Try each pin and keep the one that opens the drawer."], drawerHint: ["ลิ้นชักส่วนใหญ่เสียบสายกับเครื่องพิมพ์ใบเสร็จ", "Most drawers are plugged into the receipt printer."], tryOpen: ["ลองเปิดลิ้นชัก", "Try to open it"], opened: ["ส่งคำสั่งเปิดลิ้นชักแล้ว", "Sent the open command"],
+  pair: ["จับคู่กับเว็บ…", "Pair a site…"], pairHint: ["ใส่รหัสนี้ในหน้าเว็บ ใช้ได้ถึง", "Enter this code in the web app before"], pairTitle: ["เชื่อมหน้าเว็บกับเครื่องนี้", "Connect a web app to this computer"], pairWhat: ["เลือกสิ่งที่ให้เว็บใช้ กดขอรหัส 6 หลัก แล้วนำไปใส่ในหน้าเว็บที่ใช้งาน", "Choose what the site may use, get a 6-digit code, then enter it in your web app."],
   allow: ["ให้เว็บนี้ใช้", "Allow this site to use"], print: ["พิมพ์", "Print"], scan: ["สแกน", "Scan"], cardShort: ["อ่านบัตร", "Read ID cards"],
   paired: ["จับคู่แล้วกับ", "Paired with"], notYou: ["ถ้าไม่ใช่เว็บที่คุณใช้ ให้กดเลิกจับคู่ด้านล่าง", "If this is not your web app, remove it below."],
   tooMany: ["ใส่รหัสผิดหลายครั้ง กดจับคู่เพื่อขอรหัสใหม่", "Too many wrong codes. Start again for a new one."],
-  unpair: ["เลิกจับคู่", "Remove"], unpairAsk: ["เลิกจับคู่กับ", "Remove"], lastUsed: ["ใช้ล่าสุด", "Last used"], noSites: ["ยังไม่ได้จับคู่กับเว็บใด", "No paired sites yet"],
+  unpair: ["เลิกจับคู่…", "Remove…"], unpairYes: ["เลิกจับคู่", "Remove"], unpairAsk: ["เลิกจับคู่กับ", "Remove"], unpairHint: ["เว็บนี้จะพิมพ์และอ่านบัตรผ่านเครื่องนี้ไม่ได้ จนกว่าจะจับคู่ใหม่", "It cannot print or read cards here until you pair it again."], lastUsed: ["ใช้ล่าสุด", "Last used"], noSites: ["ยังไม่ได้จับคู่กับเว็บใด", "No paired sites yet"], printHint: ["ฉลาก ใบเสร็จ และเอกสาร", "Labels, receipts and documents"], drawerAllow: ["เปิดลิ้นชัก", "Open the cash drawer"], cardAllowHint: ["เฉพาะตอนที่หน้าเว็บเปิดรออยู่", "Only while a page is waiting for a card"], scanHint: ["จากเครื่องสแกนที่ต่อไว้", "From a connected scanner"],
   cardHint: ["เว็บขอได้เฉพาะข้อมูลที่เลือกไว้ โปรแกรมอ่านบัตรเฉพาะตอนที่หน้าเว็บเปิดรออยู่ และไม่เก็บข้อมูลไว้", "A site can only ask for what is ticked. Cards are read only while a page is waiting, and nothing is stored."],
-  cid: ["เลขประจำตัวประชาชน", "ID number"], nameTh: ["ชื่อภาษาไทย", "Name in Thai"], nameEn: ["ชื่อภาษาอังกฤษ", "Name in English"], birthDate: ["วันเกิด", "Date of birth"],
+  cardTitle: ["ข้อมูลที่เว็บขอได้", "What a site can ask for"], cid: ["เลขประจำตัวประชาชน", "ID number"], nameTh: ["ชื่อภาษาไทย", "Name in Thai"], nameEn: ["ชื่อภาษาอังกฤษ", "Name in English"], birthDate: ["วันเกิด", "Date of birth"],
   sex: ["เพศ", "Sex"], address: ["ที่อยู่", "Address"], issueDate: ["วันออกบัตร", "Issue date"], expireDate: ["วันบัตรหมดอายุ", "Expiry date"], photo: ["รูปถ่าย (อ่านช้าลง)", "Photo (slower to read)"],
   version: ["รุ่น", "Version"], latest: ["เป็นรุ่นล่าสุดที่รู้จัก", "No newer version known"], newer: ["มีรุ่นใหม่", "New version"], check: ["ตรวจตอนนี้", "Check now"],
   install: ["ติดตั้ง", "Install"], openPage: ["เปิดหน้าดาวน์โหลด", "Open the download page"], installing: ["กำลังดาวน์โหลด…", "Downloading…"],
-  log: ["บันทึกการทำงาน", "Activity log"], logHint: ["14 วันล่าสุด ไม่มีเนื้อหาเอกสาร", "Last 14 days, without document content"], download: ["บันทึกเป็นไฟล์", "Save to a file"],
+  about: ["เกี่ยวกับโปรแกรม", "About"], log: ["บันทึกการทำงาน", "Activity log"], logHint: ["14 วันล่าสุด ไม่มีเนื้อหาเอกสาร", "Last 14 days, without document content"], download: ["บันทึกเป็นไฟล์", "Save to a file"],
   addressOf: ["ที่อยู่ของโปรแกรม", "Agent address"],
 }
 const states = {
-  ready: ["พร้อม", "Ready"], busy: ["กำลังพิมพ์", "Printing"], "paper-out": ["กระดาษหมด", "Out of paper"], "paper-jam": ["กระดาษติด", "Paper jam"],
-  "door-open": ["ฝาเปิดอยู่", "Cover open"], offline: ["ปิดอยู่หรือไม่ได้ต่อ", "Offline"], paused: ["หยุดชั่วคราว", "Paused"], error: ["มีปัญหา", "Error"], unknown: ["ไม่ทราบสถานะ", "Unknown"],
+  ready: ["พร้อม", "Ready", "success"], busy: ["กำลังพิมพ์", "Printing", "info"], "paper-out": ["กระดาษหมด", "Out of paper", "danger"], "paper-jam": ["กระดาษติด", "Paper jam", "danger"],
+  "door-open": ["ฝาเปิดอยู่", "Cover open", "danger"], offline: ["ปิดอยู่หรือไม่ได้ต่อ", "Offline", "danger"], paused: ["หยุดชั่วคราว", "Paused", "warning"], error: ["มีปัญหา", "Error", "danger"], unknown: ["ไม่ทราบสถานะ", "Unknown", "unknown"],
 }
 const jobStates = {
-  queued: ["รอพิมพ์", "Waiting"], printing: ["กำลังพิมพ์", "Printing"], held: ["ค้างอยู่ รอให้กดพิมพ์", "On hold"], done: ["ส่งพิมพ์แล้ว", "Sent"],
-  failed: ["พิมพ์ไม่ออก", "Did not print"], unknown: ["ไม่รู้ว่าออกหรือไม่ ดูกระดาษก่อน", "Unknown. Check the paper first."], cancelled: ["ยกเลิกแล้ว", "Cancelled"],
+  queued: ["รอพิมพ์", "Waiting", "info"], printing: ["กำลังพิมพ์", "Printing", "info"], held: ["ค้างอยู่ รอให้กดพิมพ์", "On hold", "warning"], done: ["ส่งพิมพ์แล้ว", "Sent", "success"],
+  failed: ["พิมพ์ไม่ออก", "Did not print", "danger"], unknown: ["ไม่รู้ว่าออกหรือไม่ ดูกระดาษก่อน", "Unknown. Check the paper first.", "warning"], cancelled: ["ยกเลิกแล้ว", "Cancelled", ""],
 }
 const sizes = [[80, 50], [100, 75], [50.8, 25.4], [80, 200, true], [148, 210], [210, 297]]
-const pages = ["printers", "jobs", "sites", "drawer", "card", "general", "help"]
+const pages = [
+  { id: "printers", icon: "print" }, { id: "jobs", icon: "queue" }, { id: "sites", icon: "link" }, { id: "drawer", icon: "cash-drawer" },
+  { id: "card", icon: "card-reader" }, { id: "general", icon: "settings" }, { id: "help", icon: "help" },
+]
+const known = (id) => pages.some((p) => p.id === id)
 
-let state, shown = "", page = "printers", lang = 0, testSize = 0
+let wish = { print: true, drawer: true, card: false, scan: false } // what the next site may use
+let state, shown = "", page = "printers", lang = 0, testSize = 0, problem = ""
 const t = (key) => words[key][lang]
 const $ = (id) => document.getElementById(id)
-
-function h(tag, props = {}, ...children) {
-  const e = document.createElement(tag)
-  for (const [k, v] of Object.entries(props)) {
-    if (k.startsWith("on")) e.addEventListener(k.slice(2), v)
-    else if (k in e) e[k] = v
-    else e.setAttribute(k, v)
-  }
-  e.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false))
-  return e
-}
-
-let toastTimer
-function toast(text) {
-  $("toast").textContent = text
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => ($("toast").textContent = ""), 4000)
-}
 
 async function call(method, path, body) {
   const res = await fetch("api/" + path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body && JSON.stringify(body) })
@@ -77,174 +68,191 @@ async function call(method, path, body) {
 async function act(method, path, body, done = t("saved")) {
   try {
     await call(method, path, body)
+    problem = ""
     toast(done)
   } catch (e) {
-    toast(e.message)
+    problem = e.message // stays on the page until it is solved or closed
   }
+  shown = ""
   await refresh(true)
 }
 
 const btn = (text, onclick, kind = "", more = {}) => h("button", { type: "button", className: "btn " + kind, onclick, ...more }, text)
-const check = (text, checked, onchange) => h("label", { className: "check" }, h("input", { type: "checkbox", checked, onchange: (e) => onchange(e.target.checked) }), text)
 const time = (v) => new Date(v).toLocaleString(lang ? "en-GB" : "th-TH", { dateStyle: "medium", timeStyle: "short" })
 const mm = (z) => `${z.w} × ${z.h} ${lang ? "mm" : "มม."}`
 const label = (z) => (z[2] ? `${z[0]} ${lang ? "mm roll" : "มม. (ม้วน)"}` : `${z[0]} × ${z[1]} ${lang ? "mm" : "มม."}`)
 const printerName = (id) => state.printers.find((p) => p.ID === id)?.Name ?? id
 
+const card = (title, ...inner) => h("section", { className: "card" }, title && h("header", {}, [title].flat()), h("div", { className: "in" }, inner))
+const row = (name, hint, ...controls) =>
+  h("div", { className: "row" }, h("div", { className: "what" }, h("p", { className: "name" }, name), hint && h("p", { className: "mute" }, hint)), h("div", { className: "do" }, controls))
+const pick = (name, options, value, onchange) =>
+  h("span", { className: "select" }, h("select", { "aria-label": name, onchange: (e) => onchange(e.target.value) },
+    options.map(([v, text]) => h("option", { value: v, selected: v === value }, text))), icon("chevron-down"))
+const toggle = (name, hint, checked, onchange) =>
+  row(name, hint, h("input", { type: "checkbox", role: "switch", className: "switch", "aria-label": name, checked, onchange: (e) => onchange(e.target.checked) }))
+
 function stateOf(id) {
   if (!id) return null
   const p = state.printers.find((x) => x.ID === id)
-  if (!p) return h("small", { className: "bad" }, t("missing"))
-  const ok = ["ready", "busy", "unknown"].includes(p.State)
-  return h("small", { className: ok ? "" : "bad" }, states[p.State][lang])
+  if (!p) return badge("danger", t("missing"))
+  return badge(states[p.State][2], states[p.State][lang])
 }
 
 function choosePrinter(value, name, none, onchange) {
-  const known = state.printers.some((p) => p.ID === value)
-  return h("select", { "aria-label": name, onchange: (e) => onchange(e.target.value) },
-    h("option", { value: "", selected: !value }, none),
-    value && !known && h("option", { value, selected: true }, value),
-    state.printers.map((p) => h("option", { value: p.ID, selected: p.ID === value }, p.Name)))
+  const gone = value && !state.printers.some((p) => p.ID === value)
+  return pick(name, [["", none], ...(gone ? [[value, value]] : []), ...state.printers.map((p) => [p.ID, p.Name])], value ?? "", onchange)
 }
 
 const print = (printer, size) => act("POST", "test", { printer, size }, t("sent"))
+
+async function adjust(p) {
+  const o = state.config.offsets[p.ID] ?? { x: 0, y: 0 }
+  const field = (id, name, value) => {
+    const input = h("input", { id, type: "number", className: "input n num", step: "0.5", min: "-50", max: "50", required: true, value })
+    return [input, h("div", { className: "field" }, h("label", { htmlFor: id }, name), input)]
+  }
+  const [x, right] = field("move-x", t("right"), o.x)
+  const [y, down] = field("move-y", t("down"), o.y)
+  const body = h("div", { className: "stack" }, h("p", { className: "mute" }, t("testHint"), " ", t("shiftHint")), h("div", { className: "line" }, right, down))
+  if (await ask({ title: `${t("shiftOf")} ${p.Name}`, body, yes: t("save"), no: t("cancel") })) await act("POST", "offset", { printer: p.ID, x: +x.value, y: +y.value })
+}
+
+function movedBy(id) {
+  const o = state.config.offsets[id]
+  const by = (v, plus, minus) => v && `${t(v > 0 ? plus : minus)} ${Math.abs(v)} ${lang ? "mm" : "มม."}`
+  return o ? [by(o.x, "toRight", "toLeft"), by(o.y, "toBottom", "toTop")].filter(Boolean).join(" · ") : ""
+}
 
 const views = {
   printers() {
     const c = state.config
     const docs = c.sites.flatMap((s) => (s.purposes ?? []).map((p) => ({ site: s, p })))
-    const chosen = docs.some((d) => d.p.printer)
-    const tested = state.jobs.some((j) => j.origin === "settings" && j.state === "done")
-    const steps = [c.sites.length > 0, chosen, tested]
+    const steps = [c.sites.length > 0, docs.some((d) => d.p.printer), state.jobs.some((j) => j.origin === "settings" && j.state === "done")]
+    const now = steps.indexOf(false)
     return [
-      !steps.every(Boolean) && h("div", { className: "box" }, h("h2", {}, t("start")),
-        h("ol", {}, steps.map((ok, i) => h("li", { className: ok ? "done" : "" }, t("step" + (i + 1))))),
-        !steps[0] && h("div", { className: "line" }, btn(t("pair"), startPairing, "main"))),
-      h("h2", {}, t("documents")),
-      docs.length === 0 && h("p", { className: "hint" }, t("noDocuments")),
-      docs.map(({ site, p }) => {
-        const name = lang ? p.name.en : p.name.th
-        return h("div", { className: "row" },
-          h("div", { className: "name" }, name, h("small", {}, [p.size && mm(p.size), c.sites.length > 1 && (site.name || site.origin)].filter(Boolean).join(" · "))),
-          h("div", {}, choosePrinter(p.printer, name, t("notChosen"), (v) => act("POST", "purpose", { origin: site.origin, id: p.id, printer: v })), stateOf(p.printer)),
-          btn(t("test"), () => print(p.printer, p.size), "", { disabled: !p.printer || !p.size }))
-      }),
-      h("h2", {}, t("all")),
-      state.printers.length === 0 ? h("p", { className: "hint" }, t("none")) : [
-        h("p", { className: "hint" }, t("shiftHint")),
-        h("label", { className: "line" }, t("paper"), h("span", {}, h("select", { onchange: (e) => (testSize = +e.target.value) },
-          sizes.map((z, i) => h("option", { value: i, selected: i === testSize }, label(z)))))),
-        state.printers.map((p) => {
-          const o = c.offsets[p.ID] ?? { x: 0, y: 0 }
-          const number = (key) => h("input", { type: "number", step: "0.5", min: "-50", max: "50", value: o[key] })
-          const x = number("x"), y = number("y")
-          return h("div", { className: "box" }, h("div", { className: "name" }, p.Name, stateOf(p.ID)),
-            h("div", { className: "line" }, h("span", {}, t("shift")), h("label", {}, t("right"), " ", x), h("label", {}, t("down"), " ", y),
-              btn(t("save"), () => act("POST", "offset", { printer: p.ID, x: +x.value, y: +y.value })),
-              btn(t("test"), () => { const [w, ht, roll] = sizes[testSize]; print(p.ID, { w, h: ht, roll: !!roll }) })))
-        }),
-      ],
+      now >= 0 && card(h("h2", {}, t("start")),
+        h("ol", { className: "steps" }, steps.map((ok, i) => h("li", { className: ok ? "done" : "", "aria-current": i === now ? "step" : undefined },
+          h("span", {}, ok ? icon("check") : i + 1), h("span", {}, t("step" + (i + 1)))))),
+        now === 0 && h("p", {}, btn(t("pair"), startPairing, "main"))),
+      card(h("h2", {}, t("documents")),
+        docs.length === 0 ? empty(icon("file"), t("noDocuments"), t("noDocumentsHint")) : docs.map(({ site, p }) => {
+          const name = lang ? p.name.en : p.name.th
+          return row(name, [p.size && mm(p.size), c.sites.length > 1 && (site.name || site.origin)].filter(Boolean).join(" · "),
+            stateOf(p.printer),
+            choosePrinter(p.printer, name, t("notChosen"), (v) => act("POST", "purpose", { origin: site.origin, id: p.id, printer: v })),
+            btn(t("test"), () => print(p.printer, p.size), "", { disabled: !p.printer || !p.size }))
+        })),
+      state.printers.length === 0 ? card(h("h2", {}, t("all")), empty(icon("print"), t("none"), t("noneHint"))) :
+        card([h("h2", {}, t("all")), h("div", { className: "end" }, h("span", { className: "mute small" }, t("paper")),
+          pick(t("paper"), sizes.map((z, i) => [String(i), label(z)]), String(testSize), (v) => (testSize = +v)))],
+        h("p", { className: "mute" }, t("testHint")),
+        h("div", {}, state.printers.map((p) => row(p.Name, movedBy(p.ID), p.Default && badge("", t("main")), stateOf(p.ID),
+          btn(t("shift"), () => adjust(p)),
+          btn(t("test"), () => { const [w, ht, roll] = sizes[testSize]; print(p.ID, { w, h: ht, roll: !!roll }) }))))),
     ]
   },
   jobs() {
-    if (state.jobs.length === 0) return [h("p", { className: "hint" }, t("noJobs"))]
-    return state.jobs.map((j) => {
-      const stuck = ["held", "failed", "unknown"].includes(j.state)
-      const from = h("input", { type: "number", min: 1, max: j.copies, value: 1 })
+    if (state.jobs.length === 0) return [card(null, empty(icon("print"), t("noJobs")))]
+    const stuck = (j) => ["held", "failed", "unknown"].includes(j.state)
+    const line = (j) => {
+      const from = h("input", { type: "number", className: "input n num", min: 1, max: j.copies, value: 1, "aria-label": t("fromCopy") })
       const send = (action, done) => act("POST", "job", { origin: j.origin, id: j.id, action, fromCopy: +from.value || 1 }, done)
-      return h("div", { className: "row" },
-        h("div", { className: "name" }, j.title, h("small", {}, `${printerName(j.printer)} · ${time(j.createdAt)}`)),
-        h("div", { className: stuck ? "bad" : j.state === "done" ? "good" : "" }, jobStates[j.state][lang],
-          j.error && j.state !== "unknown" && h("small", {}, lang ? j.error.message.en : j.error.message.th)),
-        h("div", { className: "line" },
-          stuck && j.copies > 1 && h("label", {}, t("fromCopy"), " ", from),
-          stuck && btn(t("resume"), () => send("resume", t("saved")), "main"),
-          (stuck || j.state === "queued") && btn(t("drop"), () => send("cancel", t("saved")))))
-    })
+      const drop = async () => { if (await ask({ title: t("dropAsk"), body: h("p", {}, `${j.title} · ${t("dropHint")}`), yes: t("dropYes"), no: t("cancel"), danger: true })) await send("cancel", t("dropped")) }
+      const why = j.error && j.state !== "unknown" && (lang ? j.error.message.en : j.error.message.th)
+      return row(j.title, [printerName(j.printer), time(j.createdAt), why].filter(Boolean).join(" · "),
+        badge(jobStates[j.state][2], jobStates[j.state][lang]),
+        stuck(j) && j.copies > 1 && [h("span", { className: "mute" }, t("fromCopy")), from],
+        stuck(j) && btn(t("resume"), () => send("resume", t("sending"))),
+        (stuck(j) || j.state === "queued") && btn(t("drop"), drop, "bad"))
+    }
+    const waiting = state.jobs.filter(stuck), rest = state.jobs.filter((j) => !stuck(j))
+    return [waiting.length > 0 && card(h("h2", {}, t("stuck")), waiting.map(line)), rest.length > 0 && card(h("h2", {}, t("recent")), rest.map(line))]
   },
   sites() {
     const p = state.pairing, c = state.config
-    const box = p.code
-      ? h("div", { className: "box" }, h("p", {}, `${t("pairHint")} ${new Date(p.expires).toLocaleTimeString(lang ? "en-GB" : "th-TH", { timeStyle: "short" })}`),
-          h("p", { className: "code" }, p.code.slice(0, 3) + " " + p.code.slice(3)), btn(t("cancel"), () => act("DELETE", "pair", null, "")))
-      : h("div", {}, p.tooMany && h("p", { className: "bad" }, t("tooMany")),
-          p.paired && h("div", { className: "box" }, h("p", { className: "good" }, `${t("paired")} ${p.paired}`), h("p", { className: "hint" }, t("notYou"))),
-          btn(t("pair"), startPairing, "main"))
-    return [box, c.sites.length === 0 && h("p", { className: "hint" }, t("noSites")), c.sites.map((s) => {
-      const allow = (key, name) => check(name, s.allow[key], (on) => act("POST", "site", { origin: s.origin, allow: { ...s.allow, [key]: on } }))
-      return h("div", { className: "box" }, h("div", { className: "name" }, h("b", {}, s.name || s.origin), h("small", {}, `${s.origin} · ${t("lastUsed")} ${time(s.lastUsed)}`)),
-        h("div", { className: "line" }, h("span", {}, t("allow")), allow("print", t("print")), allow("drawer", t("drawer")), allow("card", t("cardShort")), allow("scan", t("scan"))),
-        h("div", { className: "line" }, btn(t("unpair"), () => confirm(`${t("unpairAsk")} ${s.origin}?`) && act("DELETE", "site", { origin: s.origin }), "bad")))
-    })]
+    return [
+      p.paired && notice("success", [h("p", { className: "name" }, `${t("paired")} ${p.paired}`), t("notYou")]),
+      p.tooMany && notice("danger", t("tooMany")),
+      card(h("h2", {}, t("pairTitle")), p.code
+        ? [h("p", {}, `${t("pairHint")} ${new Date(p.expires).toLocaleTimeString(lang ? "en-GB" : "th-TH", { timeStyle: "short" })}`),
+            h("p", { className: "code" }, p.code.slice(0, 3) + " " + p.code.slice(3)), h("p", {}, btn(t("cancel"), () => act("DELETE", "pair", null, "")))]
+        : [h("p", { className: "mute" }, t("pairWhat")),
+            h("div", { className: "checks" }, [["print", t("print")], ["drawer", t("drawerAllow")], ["card", t("cardShort")], ["scan", t("scan")]].map(([key, name]) =>
+              h("label", { className: "check" }, h("input", { type: "checkbox", checked: wish[key], onchange: (e) => (wish = { ...wish, [key]: e.target.checked }) }), name))),
+            h("p", {}, btn(t("pair"), startPairing, "main"))]),
+      c.sites.length === 0 && card(null, empty(icon("globe"), t("noSites"))),
+      c.sites.map((s) => {
+        const allow = (key, name, hint) => toggle(name, hint, s.allow[key], (on) => act("POST", "site", { origin: s.origin, allow: { ...s.allow, [key]: on } }))
+        const remove = async () => { if (await ask({ title: `${t("unpairAsk")} ${s.name || s.origin}?`, body: h("p", {}, t("unpairHint")), yes: t("unpairYes"), no: t("cancel"), danger: true })) await act("DELETE", "site", { origin: s.origin }) }
+        const box = card([h("h2", {}, s.name || s.origin), h("span", { className: "mute small" }, `${s.origin} · ${t("lastUsed")} ${time(s.lastUsed)}`)],
+          h("p", { className: "mute" }, t("allow")),
+          h("div", {}, allow("print", t("print"), t("printHint")), allow("drawer", t("drawerAllow"), ""), allow("card", t("cardShort"), t("cardAllowHint")), allow("scan", t("scan"), t("scanHint"))))
+        box.append(h("footer", {}, btn(t("unpair"), remove, "bad")))
+        return box
+      }),
+    ]
   },
   drawer() {
     const d = state.config.drawer
     const save = (next) => act("POST", "drawer", { ...d, ...next })
-    return [
-      h("div", { className: "row" }, h("div", {}, t("drawerPrinter")), h("div", {}, choosePrinter(d.printer, t("drawerPrinter"), t("noDrawer"), (printer) => save({ printer })), stateOf(d.printer))),
-      h("div", { className: "row" }, h("div", {}, t("pin"), h("small", {}, t("pinHint"))),
-        h("select", { "aria-label": t("pin"), onchange: (e) => save({ pin: +e.target.value }) }, [2, 5].map((n) => h("option", { value: n, selected: d.pin === n }, n))),
-        btn(t("tryOpen"), () => act("POST", "drawer/open", null, t("opened")), "", { disabled: !d.printer })),
-    ]
+    return [card(null,
+      row(t("drawerPrinter"), t("drawerHint"), stateOf(d.printer), choosePrinter(d.printer, t("drawerPrinter"), t("noDrawer"), (printer) => save({ printer }))),
+      row(t("pin"), t("pinHint"), pick(t("pin"), [["2", "2"], ["5", "5"]], String(d.pin), (v) => save({ pin: +v })),
+        btn(t("tryOpen"), () => act("POST", "drawer/open", null, t("opened")), "", { disabled: !d.printer })))]
   },
   card() {
     const on = state.config.cardFields ?? []
-    return [h("p", { className: "hint" }, t("cardHint")), state.allFields.map((f) =>
-      check(t(f), on.includes(f), (yes) => act("POST", "card", { fields: yes ? [...on, f] : on.filter((x) => x !== f) })))]
+    return [card(h("h2", {}, t("cardTitle")), h("p", { className: "mute" }, t("cardHint")), h("div", { className: "checks" }, state.allFields.map((f) =>
+      h("label", { className: "check" }, h("input", { type: "checkbox", checked: on.includes(f),
+        onchange: (e) => act("POST", "card", { fields: e.target.checked ? [...on, f] : on.filter((x) => x !== f) }) }), t(f)))))]
   },
   general() {
     const c = state.config
     const save = (next) => act("POST", "general", { language: c.language, autostart: c.autostart, checkUpdates: c.checkUpdates, ...next })
-    return [
-      h("div", { className: "row" }, h("div", {}, t("language")), h("select", { "aria-label": t("language"), onchange: (e) => save({ language: e.target.value }) },
-        [["", t("system")], ["th", "ไทย"], ["en", "English"]].map(([v, n]) => h("option", { value: v, selected: c.language === v }, n)))),
-      check(t("autostart"), c.autostart, (autostart) => save({ autostart })),
-      check(t("checkUpdates"), c.checkUpdates, (checkUpdates) => save({ checkUpdates })),
-    ]
+    return [card(null,
+      row(t("language"), "", pick(t("language"), [["", t("system")], ["th", "ไทย"], ["en", "English"]], c.language ?? "", (language) => save({ language }))),
+      toggle(t("autostart"), t("autostartHint"), c.autostart, (autostart) => save({ autostart })),
+      toggle(t("checkUpdates"), t("checkUpdatesHint"), c.checkUpdates, (checkUpdates) => save({ checkUpdates })))]
   },
   help() {
     const u = state.update
     const install = async () => { toast(t("installing")); await act("POST", "update/install", null, "") }
-    return [
-      h("div", { className: "row" }, h("div", {}, t("version")), h("div", {}, state.version, h("small", {}, u.newest ? `${t("newer")} ${u.newest}` : t("latest"))),
+    return [card(h("h2", {}, t("about")),
+      row(`${t("version")} ${state.version}`, u.newest ? `${t("newer")} ${u.newest}` : t("latest"),
         !u.newest ? btn(t("check"), () => act("POST", "update/check", null, "")) : u.canInstall ? btn(t("install"), install, "main")
-          : h("a", { href: u.page, target: "_blank", rel: "noreferrer" }, t("openPage"))),
-      h("div", { className: "row" }, h("div", {}, t("log"), h("small", {}, t("logHint"))), h("a", { href: "api/log" }, t("download"))),
-      h("div", { className: "row" }, h("div", {}, t("addressOf")), h("div", {}, state.base)),
-    ]
+          : h("a", { className: "btn", href: u.page, target: "_blank", rel: "noreferrer" }, t("openPage"), icon("external-link"))),
+      row(t("log"), t("logHint"), h("a", { className: "btn", href: "api/log" }, icon("download"), t("download"))),
+      row(t("addressOf"), state.base))]
   },
 }
 
 async function startPairing() {
   go("sites")
-  await act("POST", "pair", { print: true, drawer: true, card: false, scan: false }, "")
+  await act("POST", "pair", wish, "")
 }
 
 function go(next) {
-  page = pages.includes(next) ? next : "printers"
+  page = known(next) ? next : "printers"
   history.replaceState(null, "", "#" + page)
+  problem = ""
   shown = ""
   draw()
+  scrollTo(0, 0)
 }
 
 function draw() {
   if (!state) return
   lang = state.language === "th" ? 0 : 1
   document.documentElement.lang = lang ? "en" : "th"
-  document.title = $("title").textContent = t("title")
+  document.title = `${t(page)} · RuamFlow Agent`
   const stuck = state.jobs.filter((j) => ["held", "failed", "unknown"].includes(j.state)).length
-  $("tabs").replaceChildren(...pages.map((p) => h("button", { type: "button", role: "tab", id: "tab-" + p, "aria-selected": String(p === page), tabIndex: p === page ? 0 : -1, onclick: () => { go(p); $("tab-" + p).focus() } },
-    t(p) + (p === "jobs" && stuck ? ` (${stuck})` : ""))))
-  $("panel").setAttribute("aria-labelledby", "tab-" + page)
-  $("panel").replaceChildren(...views[page]().flat(2).filter(Boolean))
+  shell({ name: "RuamFlow Agent", end: `${t("version")} ${state.version}`, current: page, words: { menu: t("menu"), more: t("more") },
+    nav: pages.map((p) => ({ ...p, label: t(p.id), href: "#" + p.id, count: p.id === "jobs" ? stuck : 0 })) })
+  $("panel").replaceChildren(h("h1", {}, t(page)),
+    ...(problem ? [notice("danger", problem, btn(t("close"), () => { problem = ""; draw() }))] : []),
+    ...views[page]().flat(2).filter(Boolean))
 }
-
-$("tabs").addEventListener("keydown", (e) => {
-  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-  if (!step) return
-  go(pages[(pages.indexOf(page) + step + pages.length) % pages.length])
-  $("tab-" + page).focus()
-})
 
 async function refresh(force) {
   try {
@@ -255,21 +263,26 @@ async function refresh(force) {
     const editing = $("panel").contains(document.activeElement) && document.activeElement.matches("input[type=number], select")
     if (editing && !force) return
     state = next
-    const focus = [...$("panel").querySelectorAll("button, select, input")].indexOf(document.activeElement)
+    const controls = () => [...$("panel").querySelectorAll("button, select, input, a")]
+    const focus = controls().indexOf(document.activeElement)
     draw()
     shown = text
-    if (focus >= 0) $("panel").querySelectorAll("button, select, input")[focus]?.focus()
+    if (focus >= 0) controls()[focus]?.focus()
   } catch (e) {
     if (e.code === "unpaired" || e instanceof TypeError) {
       clearInterval(timer)
       if (!state) lang = navigator.language.startsWith("th") ? 0 : 1
-      $("tabs").replaceChildren()
-      $("panel").replaceChildren(h("p", {}, t("closed")))
-    } else toast(e.message)
+      document.querySelectorAll("dialog").forEach((d) => d.close())
+      shell({ name: "RuamFlow Agent", end: state ? `${t("version")} ${state.version}` : "", nav: [], words: { menu: t("menu"), more: t("more") } })
+      $("panel").replaceChildren(h("h1", { className: "sr" }, "RuamFlow Agent"), card(null, empty(icon("lock"), t("closed"), t("closedHint"))))
+    } else {
+      problem = e.message
+      draw()
+    }
   }
 }
 
-page = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : page
-addEventListener("hashchange", () => go(location.hash.slice(1)))
+page = known(location.hash.slice(1)) ? location.hash.slice(1) : page
+addEventListener("hashchange", () => location.hash.slice(1) !== page && go(location.hash.slice(1)))
 const timer = setInterval(refresh, 2000)
 refresh()

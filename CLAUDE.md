@@ -15,7 +15,17 @@ go vet ./... && GOOS=windows go vet ./... && go test ./...
 docker build -q -t agent-linux test/linux && docker run --rm -v "$PWD":/src agent-linux /src/test/linux/run.sh
 ```
 
-ลองหน้าจอด้วย `go run ./cmd/agent-demo tmp/demo` ห้ามใช้ข้อมูลบัตรจริงในเทสต์
+แก้หน้าตั้งค่า หน้าตัวอย่าง หรือตัวจำลองแล้ว ให้กดทุกปุ่มใน Chrome ด้วยชุดนี้ ใส่โฟลเดอร์ต่อท้ายเพื่อเก็บภาพไว้ดู
+
+```bash
+go build -o test/ui/agent-demo ./cmd/agent-demo && cd test/ui && npm ci && node run.mjs ./agent-demo ../../tmp/shots
+```
+
+ลองเองด้วย `go run ./cmd/agent-demo tmp/demo` ห้ามใช้ข้อมูลบัตรจริงในเทสต์
+
+## หน้าจอ
+
+ใช้สี ฟอนต์ และไอคอนจาก design system กลางของ RuamFlow ห้ามตั้งเอง ไฟล์ที่คัดลอกมาอยู่ใน `internal/settings/web/ds` ใช้ไอคอนใหม่หรือ design กลางเปลี่ยน ให้รัน `go run ./tools/design ../design-system` ส่วน `ui.css` กับ `ui.js` ในโฟลเดอร์นั้นเขียนในนี้
 
 ## กติกา
 

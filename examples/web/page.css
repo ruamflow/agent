@@ -1,0 +1,14 @@
+@import "ds/ui.css";
+.sides { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1rem; align-items: start; }
+.sides:has(> #bench[hidden]) { grid-template-columns: minmax(0, 1fr); max-width: 48rem; }
+.col { display: grid; gap: 1rem; min-width: 0; }
+.col > :empty { display: none; }
+@media (max-width: 60rem) { .sides { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 60.01rem) { #bench { position: sticky; top: calc(var(--ds-size-topbar) + 1rem); } }
+.part { display: grid; gap: .5rem; padding: .75rem 0; border-top: 1px solid var(--ds-border); }
+.part:first-child { border: 0; padding-top: 0; }
+.part:last-child { padding-bottom: 0; }
+.paper { display: block; max-width: 100%; max-height: 16rem; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-xs); background: #fff; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .375rem 1rem; }
+.facts dt { color: var(--ds-ink-muted); }
+.facts dd { font-weight: 600; }
