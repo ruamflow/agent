@@ -117,7 +117,8 @@ func (t *tray) show(s status) {
 	t.last = s
 	if s.Icon != t.icon {
 		t.icon = s.Icon
-		systray.SetIcon(assets.Tray(s.Icon, runtime.GOOS == "windows"))
+		// Only macOS uses the first one.
+		systray.SetTemplateIcon(assets.TrayMac(s.Icon), assets.Tray(s.Icon, runtime.GOOS == "windows"))
 	}
 	systray.SetTooltip("RuamFlow Agent – " + s.Text)
 	title := func(m *systray.MenuItem, text fault.Text, args ...any) { m.SetTitle(say(text, s.Lang, args...)) }
