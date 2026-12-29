@@ -30,7 +30,10 @@ const words = {
   paired: ["จับคู่แล้วกับ", "Paired with"], notYou: ["ถ้าไม่ใช่เว็บที่คุณใช้ ให้กดเลิกจับคู่ด้านล่าง", "If this is not your web app, remove it below."],
   tooMany: ["ใส่รหัสผิดหลายครั้ง กดจับคู่เพื่อขอรหัสใหม่", "Too many wrong codes. Start again for a new one."],
   unpair: ["เลิกจับคู่…", "Remove…"], unpairYes: ["เลิกจับคู่", "Remove"], unpairAsk: ["เลิกจับคู่กับ", "Remove"], unpairHint: ["เว็บนี้จะพิมพ์และอ่านบัตรผ่านเครื่องนี้ไม่ได้ จนกว่าจะจับคู่ใหม่", "It cannot print or read cards here until you pair it again."], lastUsed: ["ใช้ล่าสุด", "Last used"], noSites: ["ยังไม่ได้จับคู่กับเว็บใด", "No paired sites yet"], printHint: ["ฉลาก ใบเสร็จ และเอกสาร", "Labels, receipts and documents"], drawerAllow: ["เปิดลิ้นชัก", "Open the cash drawer"], cardAllowHint: ["เฉพาะตอนที่หน้าเว็บเปิดรออยู่", "Only while a page is waiting for a card"], scanHint: ["จากเครื่องสแกนที่ต่อไว้", "From a connected scanner"],
-  cardHint: ["เว็บขอได้เฉพาะข้อมูลที่เลือกไว้ โปรแกรมอ่านบัตรเฉพาะตอนที่หน้าเว็บเปิดรออยู่ และไม่เก็บข้อมูลไว้", "A site can only ask for what is ticked. Cards are read only while a page is waiting, and nothing is stored."],
+  cardHint: ["เว็บขอได้เฉพาะข้อมูลที่เลือกไว้ โปรแกรมอ่านบัตรเฉพาะตอนที่หน้าเว็บเปิดรอหรือกดลองอ่านที่นี่ และไม่เก็บข้อมูลไว้", "A site can only ask for what is ticked. Cards are read only while a page is waiting or you test here, and nothing is stored."],
+  tryCard: ["ลองอ่านบัตร", "Test the card reader"], tryCardHint: ["ใช้ได้เลยโดยไม่ต้องจับคู่กับเว็บ แสดงเฉพาะข้อมูลที่เลือกไว้ด้านล่าง และหายไปเมื่อดึงบัตรออก", "Works without pairing a site. Shows only what is ticked below, and clears when you take the card out."],
+  tryStart: ["เริ่มลองอ่าน", "Start"], tryStop: ["หยุด", "Stop"], connecting: ["กำลังเชื่อมต่อ…", "Connecting…"], insert: ["เสียบบัตรได้เลย", "Insert a card"], reading: ["กำลังอ่าน อย่าเพิ่งดึงบัตรออก", "Reading. Keep the card in."],
+  read: ["อ่านได้แล้ว", "Card read"], readNothing: ["อ่านบัตรได้ แต่ยังไม่ได้เลือกข้อมูลที่จะแสดง", "The card was read, but no fields are ticked below."], blank: ["ไม่มีในบัตร", "Not on the card"], male: ["ชาย", "Male"], female: ["หญิง", "Female"], lifetime: ["ตลอดชีพ", "For life"], face: ["รูปถ่ายจากบัตร", "Photo from the card"],
   cardTitle: ["ข้อมูลที่เว็บขอได้", "What a site can ask for"], cid: ["เลขประจำตัวประชาชน", "ID number"], nameTh: ["ชื่อภาษาไทย", "Name in Thai"], nameEn: ["ชื่อภาษาอังกฤษ", "Name in English"], birthDate: ["วันเกิด", "Date of birth"],
   sex: ["เพศ", "Sex"], address: ["ที่อยู่", "Address"], issueDate: ["วันออกบัตร", "Issue date"], expireDate: ["วันบัตรหมดอายุ", "Expiry date"], photo: ["รูปถ่าย (อ่านช้าลง)", "Photo (slower to read)"],
   version: ["รุ่น", "Version"], latest: ["เป็นรุ่นล่าสุดที่รู้จัก", "No newer version known"], newer: ["มีรุ่นใหม่", "New version"], check: ["ตรวจตอนนี้", "Check now"],
@@ -124,6 +127,75 @@ function movedBy(id) {
   return o ? [by(o.x, "toRight", "toLeft"), by(o.y, "toBottom", "toTop")].filter(Boolean).join(" · ") : ""
 }
 
+// The test of the card reader. Its parts stay the same through a redraw, and
+// what was read lives only in them.
+const reader = h("span", { className: "end", role: "status" }), readout = h("div"), tryButton = btn("", () => (source ? stopCard() : tryCard()))
+let source, seen
+
+function tryCard() {
+  source?.close()
+  source = new EventSource("api/card-events")
+  const show = (event) => (e) => { seen = { event, data: e.data && JSON.parse(e.data) }; showCard() }
+  for (const event of ["waiting", "reading", "card", "removed", "error"]) source.addEventListener(event, show(event))
+  seen = { event: "connecting" }
+  showCard()
+}
+
+function stopCard() {
+  source?.close()
+  source = seen = undefined
+  showCard()
+}
+
+function showCard() {
+  const tone = { connecting: "info", waiting: "info", removed: "info", reading: "warning", card: "success" }[seen?.event]
+  const text = { connecting: "connecting", waiting: "insert", removed: "insert", reading: "reading", card: "read" }[seen?.event]
+  // An "error" without data is the browser's own: the connection broke, and it tries again.
+  const problem = seen?.event === "error" && seen.data?.message[lang ? "en" : "th"]
+  reader.replaceChildren(...(problem ? [badge("danger", problem)] : seen ? [badge(tone ?? "info", t(text ?? "connecting"))] : []))
+  readout.replaceChildren(...(seen?.event === "card" ? cardFacts(seen.data) : []))
+  tryButton.textContent = t(source ? "tryStop" : "tryStart")
+  tryButton.className = source ? "btn" : "btn main"
+}
+
+function cardFacts(c) {
+  const day = (v) => {
+    if (!v || v === "9999-12-31") return v && t("lifetime")
+    const parts = { year: "numeric", ...(v.length > 4 && { month: "long" }), ...(v.length > 7 && { day: "numeric" }), timeZone: "UTC" }
+    return new Date(v).toLocaleDateString(lang ? "en-GB" : "th-TH", parts)
+  }
+  const name = (n) => n && [n.prefix, n.first, n.middle, n.last].filter(Boolean).join(" ")
+  const value = {
+    cid: c.cid?.replace(/^(\d)(\d{4})(\d{5})(\d{2})(\d)$/, "$1-$2-$3-$4-$5"), nameTh: name(c.nameTh), nameEn: name(c.nameEn),
+    birthDate: day(c.birthDate), sex: c.sex && t(c.sex), address: c.address && place(c.address),
+    issueDate: day(c.issueDate), expireDate: day(c.expireDate),
+  }
+  const on = state.config.cardFields ?? [], fields = state.allFields.filter((f) => on.includes(f))
+  if (fields.length === 0) return [h("p", {}, t("readNothing"))]
+  return [h("dl", { className: "facts" }, fields.flatMap((f) =>
+    [h("dt", {}, t(f === "photo" ? "face" : f)), h("dd", { className: "num" }, f === "photo" && c.photo ? face(c.photo) : value[f] || t("blank"))]))]
+}
+
+// The agent sends the names of places without the words in front of them.
+function place(a) {
+  const city = a.province === "กรุงเทพมหานคร"
+  const part = (before, value) => value && before + value
+  return [a.houseNo, part("หมู่ ", a.moo), part("ซอย", a.soi), a.road, part(city ? "แขวง" : "ตำบล", a.subdistrict),
+    part(city ? "เขต" : "อำเภอ", a.district), part(city ? "" : "จังหวัด", a.province)].filter(Boolean).join(" ")
+}
+
+// Drawn on a canvas, because the page's own policy allows no data: pictures.
+function face(photo) {
+  const canvas = h("canvas", { className: "face", role: "img", "aria-label": t("face") })
+  const bytes = Uint8Array.from(atob(photo.replace(/^data:[^,]*,/, "")), (x) => x.charCodeAt(0))
+  createImageBitmap(new Blob([bytes])).then((image) => {
+    canvas.width = image.width
+    canvas.height = image.height
+    canvas.getContext("2d").drawImage(image, 0, 0)
+  }, () => canvas.replaceWith(t("blank")))
+  return canvas
+}
+
 const views = {
   printers() {
     const c = state.config
@@ -203,9 +275,12 @@ const views = {
   },
   card() {
     const on = state.config.cardFields ?? []
-    return [card(h("h2", {}, t("cardTitle")), h("p", { className: "mute" }, t("cardHint")), h("div", { className: "checks" }, state.allFields.map((f) =>
+    const choose = async (fields) => { await act("POST", "card", { fields }); if (source) tryCard() }
+    showCard()
+    return [card([h("h2", {}, t("tryCard")), reader], h("p", { className: "mute" }, t("tryCardHint")), readout, h("p", {}, tryButton)),
+      card(h("h2", {}, t("cardTitle")), h("p", { className: "mute" }, t("cardHint")), h("div", { className: "checks" }, state.allFields.map((f) =>
       h("label", { className: "check" }, h("input", { type: "checkbox", checked: on.includes(f),
-        onchange: (e) => act("POST", "card", { fields: e.target.checked ? [...on, f] : on.filter((x) => x !== f) }) }), t(f)))))]
+        onchange: (e) => choose(e.target.checked ? [...on, f] : on.filter((x) => x !== f)) }), t(f)))))]
   },
   general() {
     const c = state.config
@@ -234,6 +309,7 @@ async function startPairing() {
 
 function go(next) {
   page = known(next) ? next : "printers"
+  stopCard()
   history.replaceState(null, "", "#" + page)
   problem = ""
   shown = ""
@@ -271,6 +347,7 @@ async function refresh(force) {
   } catch (e) {
     if (e.code === "unpaired" || e instanceof TypeError) {
       clearInterval(timer)
+      source?.close()
       if (!state) lang = navigator.language.startsWith("th") ? 0 : 1
       document.querySelectorAll("dialog").forEach((d) => d.close())
       shell({ name: "RuamFlow Agent", end: state ? `${t("version")} ${state.version}` : "", nav: [], words: { menu: t("menu"), more: t("more") } })
@@ -283,6 +360,8 @@ async function refresh(force) {
 }
 
 page = known(location.hash.slice(1)) ? location.hash.slice(1) : page
+// A card must not show up in a tab nobody is looking at.
+document.addEventListener("visibilitychange", () => document.hidden && source && stopCard())
 addEventListener("hashchange", () => location.hash.slice(1) !== page && go(location.hash.slice(1)))
 const timer = setInterval(refresh, 2000)
 refresh()

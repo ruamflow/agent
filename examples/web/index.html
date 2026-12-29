@@ -11,45 +11,45 @@
 <body>
 <main tabindex="-1">
   <div class="page wide">
-    <h1>ทดลองอุปกรณ์</h1>
+    <h1 data-t="devices">ทดลองอุปกรณ์</h1>
     <div class="sides">
       <div class="col">
         <div id="problem"></div>
         <section class="card">
-          <header><h2>1. จับคู่กับเครื่องนี้</h2><span class="end" id="paired"></span></header>
+          <header><h2 data-t="pairTitle">1. จับคู่กับเครื่องนี้</h2><span class="end" id="paired"></span></header>
           <div class="in">
-            <p class="mute">เปิดหน้าตั้งค่าของ RuamFlow Agent กด “จับคู่กับเว็บ…” แล้วนำรหัส 6 หลักมาใส่ที่นี่</p>
+            <p class="mute" data-t="pairHint">เปิดหน้าตั้งค่าของ RuamFlow Agent กด “จับคู่กับเว็บ…” แล้วนำรหัส 6 หลักมาใส่ที่นี่</p>
             <form id="pair" class="line">
-              <input id="code" class="input code" aria-label="รหัส 6 หลัก" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" required />
-              <button class="btn main big">จับคู่</button>
+              <input id="code" class="input code" aria-label="รหัส 6 หลัก" data-label="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" required />
+              <button class="btn main big" data-t="pair">จับคู่</button>
             </form>
           </div>
         </section>
         <section class="card">
-          <header><h2>2. พิมพ์ฉลากยา 80 × 50 มม.</h2><span class="end" id="job"></span></header>
+          <header><h2 data-t="printTitle">2. พิมพ์ฉลากยา 80 × 50 มม.</h2><span class="end" id="job"></span></header>
           <div class="in">
-            <canvas id="label" class="paper" role="img" aria-label="ฉลากยาที่จะพิมพ์"></canvas>
+            <canvas id="label" class="paper" role="img" aria-label="ฉลากยาที่จะพิมพ์" data-label="label"></canvas>
             <p></p>
             <div class="line">
-              <button type="button" class="btn main" id="print">พิมพ์ฉลาก</button>
-              <button type="button" class="btn" id="drawer">เปิดลิ้นชัก</button>
+              <button type="button" class="btn main" id="print" data-t="print">พิมพ์ฉลาก</button>
+              <button type="button" class="btn" id="drawer" data-t="drawer">เปิดลิ้นชัก</button>
             </div>
           </div>
         </section>
         <section class="card">
-          <header><h2>3. อ่านบัตรประชาชน</h2><span class="end" id="reader" role="status"></span></header>
+          <header><h2 data-t="cardTitle">3. อ่านบัตรประชาชน</h2><span class="end" id="reader" role="status"></span></header>
           <div class="in">
-            <p class="mute">แบบนี้กดปุ่มก่อน อีกแบบคือ <a href="register.html">หน้าลงทะเบียน</a> ที่รอบัตรเองเมื่อเปิดหน้า</p>
+            <p class="mute"><span data-t="cardHint">แบบนี้กดปุ่มก่อน อีกแบบคือหน้าที่รอบัตรเองเมื่อเปิด:</span> <a href="register.html" data-t="register">ลงทะเบียน</a></p>
             <dl class="facts" id="person" hidden></dl>
             <p></p>
             <div class="line">
-              <button type="button" class="btn main" id="card">รอเสียบบัตร</button>
-              <button type="button" class="btn" id="stop" disabled>หยุดรอ</button>
+              <button type="button" class="btn main" id="card" data-t="wait">รอเสียบบัตร</button>
+              <button type="button" class="btn" id="stop" disabled data-t="stop">หยุดรอ</button>
             </div>
           </div>
         </section>
       </div>
-      <aside id="bench" aria-label="อุปกรณ์จำลอง" hidden></aside>
+      <aside id="bench" aria-label="อุปกรณ์จำลอง" data-label="bench" hidden></aside>
     </div>
   </div>
 </main>
@@ -57,20 +57,21 @@
   import * as agent from "./agent.js"
   import { badge, h, notice, toast } from "./ds/ui.js"
   import { frame } from "./page.js"
+  import { lang, longDate, show, t } from "./words.js"
 
   frame("devices")
   const $ = (id) => document.getElementById(id)
-  const problem = (text) => $("problem").replaceChildren(...(text ? [notice("danger", text)] : []))
+  const problem = (text) => show("problem", () => text && notice("danger", text))
   const run = (f) => async (e) => {
     e.preventDefault()
     problem("")
     try { await f() } catch (err) { if (err.name !== "AbortError") problem(err.message) }
   }
-  const showPaired = () => $("paired").replaceChildren(agent.paired() ? badge("success", "จับคู่แล้ว") : badge("", "ยังไม่ได้จับคู่"))
+  const showPaired = () => show("paired", () => agent.paired() ? badge("success", t("paired")) : badge("", t("notPaired")))
   showPaired()
 
   $("pair").onsubmit = run(async () => {
-    await agent.pair($("code").value.replace(/\D/g, ""), "เว็บตัวอย่าง")
+    await agent.pair($("code").value.replace(/\D/g, ""), t("site"))
     // Tell the agent which documents this site prints, so the user can choose printers.
     await agent.call("/purposes", {
       method: "PUT",
@@ -79,7 +80,7 @@
     })
     $("code").value = ""
     showPaired()
-    toast("จับคู่แล้ว เลือกเครื่องพิมพ์ของฉลากยาในหน้าตั้งค่าของ agent แล้วลองพิมพ์")
+    toast(t("pairDone"))
   })
 
   // Draw at the print head's own dots, so nothing is resampled.
@@ -103,40 +104,41 @@
   await draw()
 
   $("print").onclick = run(async () => {
-    $("job").replaceChildren(badge("info", "กำลังพิมพ์…"))
+    show("job", () => badge("info", t("printing")))
     try {
       const page = await new Promise((done) => $("label").toBlob(done, "image/png"))
       const end = await agent.print(crypto.randomUUID(), { purpose: "drug-label", title: "RX-0001", size: { w: 80, h: 50 } }, [page])
-      $("job").replaceChildren(end.state === "done" ? badge("success", "ส่งพิมพ์แล้ว") : badge("warning", end.error?.message.th ?? "ยังไม่ได้พิมพ์ ดูในหน้าตั้งค่าของ agent"))
+      show("job", () => end.state === "done" ? badge("success", t("printed")) : badge("warning", end.error?.message[lang()] ?? t("notPrinted")))
     } catch (err) {
-      $("job").replaceChildren()
+      show("job", () => null)
       throw err
     }
   })
-  $("drawer").onclick = run(async () => { await agent.openDrawer(); toast("สั่งเปิดลิ้นชักแล้ว") })
+  $("drawer").onclick = run(async () => { await agent.openDrawer(); toast(t("drawerDone")) })
 
   let stop
-  const reader = (tone, text) => $("reader").replaceChildren(...(text ? [badge(tone, text)] : []))
+  const reader = (tone, text) => show("reader", () => text && badge(tone, text()))
   const waiting = (on) => { $("card").disabled = on; $("stop").disabled = !on }
   $("card").onclick = () => {
     problem("")
     waiting(true)
-    reader("info", "กำลังเชื่อมต่อ…")
+    reader("info", () => t("connecting"))
     stop = agent.followCard("cid,nameTh,birthDate", (event, data) => {
-      if (event === "waiting" || event === "removed") reader("info", "เสียบบัตรได้เลย")
-      if (event === "reading") reader("warning", "กำลังอ่าน อย่าเพิ่งดึงบัตรออก")
-      if (event === "offline") reader("warning", "ต่อไม่ได้ กำลังลองใหม่")
-      if (event === "error") reader("danger", data.message.th)
-      if (event === "refused") { stop?.(); waiting(false); reader("", ""); problem(data.message) }
+      if (event === "waiting" || event === "removed") reader("info", () => t("insert"))
+      if (event === "reading") reader("warning", () => t("reading"))
+      if (event === "offline") reader("warning", () => t("retry"))
+      if (event === "error") reader("danger", () => data.message[lang()])
+      if (event === "refused") { stop?.(); waiting(false); reader(); problem(data.message) }
       $("person").hidden = event !== "card"
+      if (event !== "card") show("person", () => null)
       if (event === "card") {
-        reader("success", "อ่านแล้ว ดึงบัตรออกได้")
-        const facts = { เลขประจำตัวประชาชน: data.cid, "ชื่อ-สกุล": `${data.nameTh.prefix}${data.nameTh.first} ${data.nameTh.last}`, วันเกิด: new Date(data.birthDate).toLocaleDateString("th-TH", { dateStyle: "long" }) }
-        $("person").replaceChildren(...Object.entries(facts).flatMap(([k, v]) => [h("dt", {}, k), h("dd", { className: "num" }, v)]))
+        reader("success", () => t("read"))
+        show("person", () => Object.entries({ cid: data.cid, name: `${data.nameTh.prefix}${data.nameTh.first} ${data.nameTh.last}`, birthDate: longDate(data.birthDate) })
+          .flatMap(([key, value]) => [h("dt", {}, t(key)), h("dd", { className: "num" }, value)]))
       }
     })
   }
-  $("stop").onclick = () => { stop(); waiting(false); reader("", ""); $("person").hidden = true }
+  $("stop").onclick = () => { stop(); waiting(false); reader(); show("person", () => null); $("person").hidden = true }
 </script>
 </body>
 </html>

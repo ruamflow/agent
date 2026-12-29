@@ -11,26 +11,26 @@
 <body>
 <main tabindex="-1">
   <div class="page wide">
-    <h1>ลงทะเบียน</h1>
+    <h1 data-t="register">ลงทะเบียน</h1>
     <div class="sides">
       <div class="col">
         <div id="state"></div>
         <div id="offer"></div>
         <form id="form" class="card" autocomplete="off">
-          <header><h2>ข้อมูลผู้ป่วย</h2><span class="mute small">เสียบบัตรประชาชน หรือพิมพ์เอง</span></header>
+          <header><h2 data-t="patient">ข้อมูลผู้ป่วย</h2><span class="mute small" data-t="patientHint">เสียบบัตรประชาชน หรือพิมพ์เอง</span></header>
           <div class="in">
             <div class="grid">
-              <div class="field all"><label for="cid">เลขประจำตัวประชาชน</label><input class="input num" id="cid" name="cid" inputmode="numeric" maxlength="17" /></div>
-              <div class="field"><label for="prefix">คำนำหน้า</label><input class="input" id="prefix" name="prefix" /></div>
-              <div class="field"><label for="birth">วันเกิด (ปี ค.ศ.)</label><input class="input num" id="birth" name="birthDate" type="date" /><span class="mute small" id="thai-date"></span></div>
-              <div class="field"><label for="first">ชื่อ</label><input class="input" id="first" name="first" /></div>
-              <div class="field"><label for="last">นามสกุล</label><input class="input" id="last" name="last" /></div>
+              <div class="field all"><label for="cid" data-t="cid">เลขประจำตัวประชาชน</label><input class="input num" id="cid" name="cid" inputmode="numeric" maxlength="17" /></div>
+              <div class="field"><label for="prefix" data-t="prefix">คำนำหน้า</label><input class="input" id="prefix" name="prefix" /></div>
+              <div class="field"><label for="birth" data-t="birthInput">วันเกิด (ปี ค.ศ.)</label><input class="input num" id="birth" name="birthDate" type="date" /><span class="mute small" id="long-date"></span></div>
+              <div class="field"><label for="first" data-t="first">ชื่อ</label><input class="input" id="first" name="first" /></div>
+              <div class="field"><label for="last" data-t="last">นามสกุล</label><input class="input" id="last" name="last" /></div>
             </div>
           </div>
-          <footer><button type="reset" class="btn">ล้างฟอร์ม</button><button class="btn main">บันทึก</button></footer>
+          <footer><button type="reset" class="btn" data-t="clear">ล้างฟอร์ม</button><button class="btn main" data-t="save">บันทึก</button></footer>
         </form>
       </div>
-      <aside id="bench" aria-label="อุปกรณ์จำลอง" hidden></aside>
+      <aside id="bench" aria-label="อุปกรณ์จำลอง" data-label="bench" hidden></aside>
     </div>
   </div>
 </main>
@@ -38,19 +38,20 @@
   import { followCard, paired } from "./agent.js"
   import { h, notice, toast } from "./ds/ui.js"
   import { frame } from "./page.js"
+  import { lang, longDate, show, t } from "./words.js"
 
   frame("register")
   const $ = (id) => document.getElementById(id)
   const inputs = [...$("form").querySelectorAll("input")]
   const button = (text, onclick, kind = "") => h("button", { type: "button", className: `btn ${kind}`, onclick }, text)
   const state = (tone, text, help = false) =>
-    $("state").replaceChildren(notice(tone, text, ...(help ? [h("a", { className: "btn", href: "index.html" }, "เชื่อมต่อเครื่องอ่านบัตร")] : [])))
+    show("state", () => notice(tone, text(), ...(help ? [h("a", { className: "btn", href: "index.html" }, t("connect"))] : [])))
 
   const digits = (s) => s.replace(/\D/g, "")
   const spaced = (s) => digits(s).replace(/^(\d)(\d{4})(\d{5})(\d{2})(\d)$/, "$1-$2-$3-$4-$5")
   const tidy = () => {
     $("cid").value = spaced($("cid").value)
-    $("thai-date").textContent = $("birth").value && new Date($("birth").value).toLocaleDateString("th-TH", { dateStyle: "long" })
+    show("long-date", () => $("birth").value && longDate($("birth").value))
   }
   $("form").addEventListener("input", tidy)
 
@@ -67,44 +68,44 @@
   function offer(card) {
     offered = card
     const name = card && `${card.nameTh?.first ?? card.cid} ${card.nameTh?.last ?? ""}`
-    $("offer").replaceChildren(...(card ? [notice("warning", `อ่านบัตรของ ${name} แล้ว จะแทนข้อมูลในฟอร์มไหม`,
-      button("ใช้ข้อมูลจากบัตร", () => fill(offered), "main"), button("เก็บข้อมูลเดิม", () => offer(null)))] : []))
+    show("offer", () => card && notice("warning", `${t("offer")} ${name} · ${t("offerAsk")}`,
+      button(t("use"), () => fill(offered), "main"), button(t("keep"), () => offer(null))))
   }
 
   // Never write over what someone typed without asking.
   function onCard(card) {
-    state("success", "อ่านบัตรแล้ว ดึงบัตรออกได้")
+    state("success", () => t("readDone"))
     if (digits($("cid").value) === card.cid) return offer(null) // the same person, maybe with corrections
     const blank = inputs.every((i) => !i.value.trim())
     if (blank && card.cid !== done) fill(card)
     else offer(card)
   }
 
-  $("form").onreset = () => { offer(null); $("thai-date").textContent = "" }
+  $("form").onreset = () => { offer(null); show("long-date", () => null) }
   $("form").onsubmit = (e) => {
     e.preventDefault()
     done = digits($("cid").value) // send the form to your own server here
     $("form").reset()
     $("cid").focus()
-    toast("บันทึกแล้ว")
+    toast(t("saved"))
   }
 
   // The browser asks the user before a site may reach a local program. Pairing is
   // where that happens, so a page that was never paired shows a link and waits.
-  if (!paired()) state("info", "ยังไม่ได้เชื่อมต่อเครื่องอ่านบัตร พิมพ์ข้อมูลเองได้", true)
+  if (!paired()) state("info", () => t("readerOff"), true)
   else {
-    state("info", "กำลังเชื่อมต่อเครื่องอ่านบัตร…")
+    state("info", () => t("readerWait"))
     followCard("cid,nameTh,birthDate", (event, data) => {
       if (event === "card") onCard(data)
-      if (event === "waiting") state("info", "พร้อมอ่านบัตร เสียบได้เลย")
-      if (event === "reading") state("warning", "กำลังอ่าน อย่าเพิ่งดึงบัตรออก")
+      if (event === "waiting") state("info", () => t("readerReady"))
+      if (event === "reading") state("warning", () => t("reading"))
       if (event === "removed") {
         done = undefined
-        state("info", "พร้อมอ่านบัตร เสียบได้เลย") // the form stays: staff often hand the card back early
+        state("info", () => t("readerReady")) // the form stays: staff often hand the card back early
       }
-      if (event === "error") state("warning", `${data.message.th} พิมพ์ข้อมูลเองได้`)
-      if (event === "offline") state("warning", "ต่อเครื่องอ่านบัตรไม่ได้ กำลังลองใหม่ พิมพ์ข้อมูลเองได้")
-      if (event === "refused") state("warning", `${data.message} พิมพ์ข้อมูลเองได้`, true)
+      if (event === "error") state("warning", () => `${data.message[lang()]} ${t("typeIt")}`)
+      if (event === "offline") state("warning", () => `${t("readerRetry")} ${t("typeIt")}`)
+      if (event === "refused") state("warning", () => `${data.message} ${t("typeIt")}`, true)
     })
   }
 </script>

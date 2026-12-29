@@ -61,7 +61,9 @@ func newWorld(t *testing.T) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
-	go q.Run(t.Context(), 0)
+	stopped := make(chan struct{})
+	go func() { q.Run(t.Context(), 5*time.Second); close(stopped) }()
+	t.Cleanup(func() { <-stopped }) // it still writes to the folder that is about to go
 	w.server = &Server{
 		Version: "1.0.0", Store: store, Pairing: NewPairing(store), Printers: w.printer, Queue: q,
 		Drawer: &Drawer{Printers: w.printer, Store: store}, Cards: card.NewWith(w.reader.Open), Scans: scan.New(demo.Scanner{}),

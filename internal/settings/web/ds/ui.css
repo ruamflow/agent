@@ -150,3 +150,8 @@ dialog form > * + * { margin-top: .75rem; }
 dialog form > .line:last-child { justify-content: flex-end; margin-top: 1.25rem; }
 dialog.sheet { width: 100%; max-width: none; margin: auto 0 0; border: 0; border-radius: var(--ds-radius-shell) var(--ds-radius-shell) 0 0; background: var(--ds-frame); }
 dialog.sheet .rail { display: grid; position: static; width: auto; padding: 0; margin: 0; }
+
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .375rem 1rem; }
+.facts dt { color: var(--ds-ink-muted); }
+.facts dd { font-weight: 600; }
+.face { display: block; height: 9rem; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-xs); }

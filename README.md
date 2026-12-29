@@ -22,7 +22,7 @@ go run ./cmd/agent-demo tmp/demo
 
 ![หน้าตัวอย่างกับอุปกรณ์จำลอง](docs/images/example.png)
 
-โค้ดที่เว็บใช้เรียก agent อยู่ที่ [examples/web/agent.js](examples/web/agent.js) ไฟล์เดียว ที่เหลือใน [examples/web](examples/web) คือหน้าตัวอย่าง
+โค้ดที่เว็บใช้เรียก agent อยู่ที่ [examples/web/agent.js](examples/web/agent.js) ไฟล์เดียว ที่เหลือใน [examples/web](examples/web) คือหน้าตัวอย่าง มีไทยและอังกฤษ
 
 ## เอกสาร
 

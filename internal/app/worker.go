@@ -143,7 +143,7 @@ func (w *worker) run(in io.Reader, resume bool) error {
 	w.updates = update.New(w.version, w.home)
 	pairing, drawer := api.NewPairing(store), &api.Drawer{Printers: w.printers, Store: store}
 	w.settings = &settings.Server{
-		Version: w.version, Base: base, Store: store, Pairing: pairing, Printers: w.printers, Queue: w.queue, Drawer: drawer,
+		Version: w.version, Base: base, Store: store, Pairing: pairing, Printers: w.printers, Queue: w.queue, Drawer: drawer, Cards: w.cards,
 		Updates: w.updates, LogDir: w.logDir, Language: w.lang, Changed: func() { w.autostart(); w.touch() }, Install: desktop.Install,
 	}
 	sites := &api.Server{

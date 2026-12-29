@@ -556,7 +556,12 @@ func (s *Server) cardEvents(w http.ResponseWriter, r *http.Request, _ *config.Si
 	if s.Paused() {
 		return fault.Paused
 	}
-	events, cancel := s.Cards.Listen(fields)
+	return StreamCard(w, r, s.Cards, fields)
+}
+
+// StreamCard sends what happens at the card reader until the page goes away.
+func StreamCard(w http.ResponseWriter, r *http.Request, cards *card.Service, fields []string) error {
+	events, cancel := cards.Listen(fields)
 	defer cancel()
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.WriteHeader(200)

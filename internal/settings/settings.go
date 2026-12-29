@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ruamflow/agent/internal/api"
+	"github.com/ruamflow/agent/internal/card"
 	"github.com/ruamflow/agent/internal/config"
 	"github.com/ruamflow/agent/internal/fault"
 	"github.com/ruamflow/agent/internal/printer"
@@ -55,6 +56,7 @@ type Server struct {
 	Printers printer.Driver
 	Queue    *queue.Queue
 	Drawer   *api.Drawer
+	Cards    *card.Service
 	Updates  *update.Service
 	LogDir   string
 	Language func() string
@@ -157,6 +159,7 @@ func (s *Server) Handler() http.Handler {
 	route("POST /settings/api/site", s.site)
 	route("DELETE /settings/api/site", s.unpair)
 	route("POST /settings/api/card", s.card)
+	route("GET /settings/api/card-events", s.tryCard)
 	route("POST /settings/api/job", s.job)
 	route("POST /settings/api/update/check", s.checkUpdate)
 	route("POST /settings/api/update/install", s.installUpdate)
@@ -345,6 +348,11 @@ func (s *Server) card(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	return s.Store.Update(func(c *config.Config) error { c.CardFields = in.Fields; return nil })
+}
+
+// tryCard shows the user the same fields a site would get.
+func (s *Server) tryCard(w http.ResponseWriter, r *http.Request) error {
+	return api.StreamCard(w, r, s.Cards, s.Store.Get().CardFields)
 }
 
 func (s *Server) job(w http.ResponseWriter, r *http.Request) error {

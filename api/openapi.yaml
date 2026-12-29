@@ -470,6 +470,7 @@ components:
         sex: { type: string, enum: [male, female] }
         address:
           type: object
+          description: "ไม่มีคำนำหน้าหมู่ ซอย ตำบล แขวง อำเภอ เขต และจังหวัด หน้าเว็บเติมเอง ส่วน road เป็นข้อความตามบัตร"
           properties:
             houseNo: { type: string }
             moo: { type: string }
