@@ -47,18 +47,17 @@
     <div class="addr">127.0.0.1:18622/settings</div>
     <header><img src="../../assets/icon.png" width="32" height="32" alt="" /><h1>ตั้งค่า RuamFlow Agent</h1></header>
     <nav role="tablist">
-      <button role="tab" data-t="general">ทั่วไป</button>
       <button role="tab" data-t="printers">เครื่องพิมพ์</button>
-      <button role="tab" data-t="drawer">ลิ้นชัก</button>
       <button role="tab" data-t="webs">เว็บที่จับคู่</button>
-      <button role="tab" data-t="devices">บัตรและเครื่องสแกน</button>
+      <button role="tab" data-t="drawer">ลิ้นชัก</button>
+      <button role="tab" data-t="devices">บัตรประชาชน</button>
+      <button role="tab" data-t="general">ทั่วไป</button>
       <button role="tab" data-t="help">ช่วยเหลือ</button>
     </nav>
     <div class="panel" data-p="general" hidden>
       <label class="check"><input type="checkbox" checked /> เปิดเองเมื่อเข้าเครื่อง</label>
-      <label class="check"><input type="checkbox" checked /> แจ้งเตือนเมื่อพิมพ์ไม่ออก</label>
       <label class="check"><input type="checkbox" checked /> ตรวจหารุ่นใหม่วันละครั้ง</label>
-      <label class="row"><span>ภาษา</span><select><option>ตาม Windows (ไทย)</option><option>ไทย</option><option>English</option></select><span></span></label>
+      <label class="row"><span>ภาษา</span><select><option>ตามเครื่อง</option><option>ไทย</option><option>English</option></select><span></span></label>
     </div>
     <div class="panel" data-p="printers">
       <p class="hint">เอกสารแต่ละชนิดออกเครื่องไหน รายชื่อเอกสารมาจากเว็บที่จับคู่</p>
@@ -82,8 +81,11 @@
       <p style="padding-top: 14px"><button class="btn main" data-act="pair">จับคู่กับเว็บ…</button></p>
     </div>
     <div class="panel" data-p="devices" hidden>
-      <label class="check"><input type="checkbox" /> ให้เว็บที่จับคู่อ่านบัตรประชาชน (รุ่น 2)</label>
-      <label class="check"><input type="checkbox" /> ให้เว็บที่จับคู่สั่งเครื่องสแกน (รุ่น 3)</label>
+      <p class="hint">เว็บขอได้เฉพาะช่องที่เปิดไว้ อ่านเฉพาะตอนที่หน้าเว็บเปิดรอ และไม่เก็บไว้</p>
+      <label class="check"><input type="checkbox" checked /> เลขประจำตัวประชาชน</label>
+      <label class="check"><input type="checkbox" checked /> ชื่อภาษาไทย</label>
+      <label class="check"><input type="checkbox" checked /> วันเกิด</label>
+      <label class="check"><input type="checkbox" /> รูปถ่าย (อ่านช้ากว่า)</label>
     </div>
     <div class="panel" data-p="help" hidden>
       <div class="row"><span>รุ่น</span><span>1.0.0<small>เป็นรุ่นล่าสุด</small></span><button class="btn">ตรวจอีกครั้ง</button></div>
@@ -113,7 +115,7 @@
     $("icon").src = `../../assets/tray-${state}.png`
     $("tray").title = NAMES[state]
     $("menu").innerHTML = `<div class="state">${NAMES[state]}</div><hr>` + (state === "attention" ? item("jobs", "งานพิมพ์ที่ค้าง (2)…") : "") +
-      item("test", "พิมพ์ทดสอบ <span>▸</span>") + item("pair", "จับคู่กับเว็บ…") + item("settings", "ตั้งค่า…") + "<hr>" +
+      item("test", "พิมพ์ทดสอบ…") + item("pair", "จับคู่กับเว็บ…") + item("settings", "ตั้งค่า…") + "<hr>" +
       item("pause", state === "paused" ? "รับงานต่อ" : "หยุดรับงานชั่วคราว") + item("restart", "รีสตาร์ต") + "<hr>" + item("quit", "ปิดโปรแกรม")
   }
   function tab(t) {

@@ -1,0 +1,5 @@
+#!/bin/bash
+# Ends a running agent before its files change.
+old="$HOME/Applications/RuamFlow Agent.app/Contents/MacOS/ruamflow-agent"
+[ -x "$old" ] || exit 0
+"$old" quit

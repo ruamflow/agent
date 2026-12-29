@@ -8,6 +8,15 @@
 2. อ่าน `docs/adr/` ถ้างานขัดกับ ADR ให้หยุดบอกผู้ใช้ก่อน
 3. แก้ API ที่ `api/openapi.yaml` ก่อนแก้โค้ด
 
+## ตรวจงาน
+
+```bash
+go vet ./... && GOOS=windows go vet ./... && go test ./...
+docker build -q -t agent-linux test/linux && docker run --rm -v "$PWD":/src agent-linux /src/test/linux/run.sh
+```
+
+ลองหน้าจอด้วย `go run ./cmd/agent-demo tmp/demo` ห้ามใช้ข้อมูลบัตรจริงในเทสต์
+
 ## กติกา
 
 - repo นี้จะเปิดสาธารณะ ห้ามใส่โค้ด ภาพ หรือเอกสารจากโปรแกรมที่ไม่ใช่โอเพนซอร์ส แม้เคยเห็นวิธีทำมาก่อนก็ให้เขียนใหม่จากสเปกในนี้

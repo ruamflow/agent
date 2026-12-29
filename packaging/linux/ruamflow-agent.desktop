@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=RuamFlow Agent
+Comment=Printing, cash drawer, ID card and scanning for web apps
+Comment[th]=ให้หน้าเว็บใช้เครื่องพิมพ์ ลิ้นชัก บัตร และเครื่องสแกน
+Exec=/usr/bin/ruamflow-agent
+Icon=ruamflow-agent
+Categories=Utility;

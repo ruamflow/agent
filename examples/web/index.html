@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ตัวอย่างเว็บที่ใช้ RuamFlow Agent</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 16px; }
+  section { border: 1px solid #ccd3dc; border-radius: 8px; padding: 4px 16px 16px; margin: 16px 0; }
+  button, input { font: inherit; padding: 6px 12px; }
+  pre { white-space: pre-wrap; background: #f2f4f7; padding: 8px 12px; border-radius: 6px; min-height: 1.6em; }
+</style>
+<h1>ตัวอย่างเว็บที่ใช้ RuamFlow Agent</h1>
+<section>
+  <h2>1. จับคู่</h2>
+  <p>กด “จับคู่กับเว็บ…” ที่ไอคอนข้างนาฬิกา แล้วใส่รหัส 6 หลัก</p>
+  <form id="pair"><input id="code" aria-label="รหัส 6 หลัก" inputmode="numeric" autocomplete="off" required /> <button>จับคู่</button></form>
+</section>
+<section>
+  <h2>2. พิมพ์</h2>
+  <button id="print">พิมพ์ฉลาก 80 × 50 มม.</button> <button id="drawer">เปิดลิ้นชัก</button>
+</section>
+<section>
+  <h2>3. บัตรประชาชน</h2>
+  <button id="card">รอเสียบบัตร</button> <button id="stop" disabled>หยุดรอ</button>
+</section>
+<h2>ผล</h2>
+<pre id="out" role="status"></pre>
+<script type="module">
+  import * as agent from "./agent.js"
+  const $ = (id) => document.getElementById(id)
+  const show = (v) => ($("out").textContent = typeof v === "string" ? v : JSON.stringify(v, null, 2))
+  const run = (f) => async (e) => {
+    e.preventDefault()
+    try { await f() } catch (err) { if (err.name !== "AbortError") show(err.message) }
+  }
+
+  $("pair").onsubmit = run(async () => {
+    await agent.pair($("code").value, "ตัวอย่าง")
+    // Tell the agent which documents this site prints, so the user can choose printers.
+    await agent.call("/purposes", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify([{ id: "drug-label", name: { th: "ฉลากยา", en: "Drug label" }, size: { w: 80, h: 50 } }]),
+    })
+    show("จับคู่แล้ว เลือกเครื่องพิมพ์ในหน้าตั้งค่าของ agent แล้วลองพิมพ์")
+  })
+
+  // Draw at the print head's own dots, so nothing is resampled.
+  async function label() {
+    const dpi = 203
+    const c = new OffscreenCanvas(Math.round((80 / 25.4) * dpi), Math.round((50 / 25.4) * dpi))
+    const g = c.getContext("2d")
+    g.fillStyle = "#fff"
+    g.fillRect(0, 0, c.width, c.height)
+    g.fillStyle = "#000"
+    g.font = "600 44px system-ui"
+    g.fillText("พาราเซตามอล 500 มก.", 24, 80)
+    g.font = "34px system-ui"
+    g.fillText("ครั้งละ 1 เม็ด ทุก 6 ชั่วโมง เวลาปวดหรือมีไข้", 24, 150, c.width - 48)
+    return c.convertToBlob({ type: "image/png" })
+  }
+
+  $("print").onclick = run(async () => {
+    show("กำลังพิมพ์…")
+    const job = { purpose: "drug-label", title: "RX-0001", size: { w: 80, h: 50 } }
+    const end = await agent.print(crypto.randomUUID(), job, [await label()])
+    show(end.state === "done" ? "ส่งพิมพ์แล้ว" : end)
+  })
+  $("drawer").onclick = run(async () => { await agent.openDrawer(); show("สั่งเปิดลิ้นชักแล้ว") })
+
+  // Listen only while this tab is in view: a card must not show up in a hidden tab.
+  let wanted = false
+  let listening
+  const follow = run(async () => {
+    if (!wanted || document.hidden) return listening?.abort()
+    listening = new AbortController()
+    await agent.listenCard("cid,nameTh,birthDate", (event, data) => {
+      show({ waiting: "เสียบบัตรได้เลย", reading: "กำลังอ่าน อย่าเพิ่งดึงบัตรออก", removed: "ดึงบัตรออกแล้ว" }[event] ?? data.message?.th ?? data)
+    }, listening.signal)
+  })
+  document.addEventListener("visibilitychange", follow)
+  $("card").onclick = (e) => { wanted = true; $("card").disabled = true; $("stop").disabled = false; follow(e) }
+  $("stop").onclick = (e) => { wanted = false; $("card").disabled = false; $("stop").disabled = true; follow(e); show("หยุดรอแล้ว") }
+</script>
+</html>
