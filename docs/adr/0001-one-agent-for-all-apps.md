@@ -2,7 +2,7 @@
 
 - สถานะ: ตัดสินแล้วโดยเจ้าของโปรเจกต์
 - วันที่: 29 ธ.ค. 2569
-- ต่อจาก: PharmaFlow ADR 0034 (repo นั้นไม่เปิดสาธารณะ)
+- ต่อจาก: [PharmaFlow ADR 0034](https://github.com/somprasongd/pharmaflow/blob/main/docs/adr/0034-separate-open-source-pos-agent.md)
 
 ## ปัญหา
 
