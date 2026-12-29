@@ -12,7 +12,15 @@ func Tray(state string, ico bool) []byte {
 	if ico {
 		ext = ".ico"
 	}
-	b, err := files.ReadFile("tray-" + state + ext)
+	return read("tray-" + state + ext)
+}
+
+// TrayMac returns the single-colour icon for a state. macOS paints it white or
+// black to suit the menu bar, like the icons of its own apps.
+func TrayMac(state string) []byte { return read("tray-mac-" + state + ".png") }
+
+func read(name string) []byte {
+	b, err := files.ReadFile(name)
 	if err != nil {
 		panic(err) // the states are fixed at build time
 	}
