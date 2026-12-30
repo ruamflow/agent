@@ -53,4 +53,14 @@ go run ./cmd/agent-demo tmp/demo
 | เรื่องที่ตัดสินใจแทนไปก่อน | [docs/assumptions.md](docs/assumptions.md) |
 | งานที่ต้องทำ | [milestones](https://github.com/ruamflow/agent/milestones) |
 
+## Code signing policy
+
+ตัวติดตั้ง Windows ยังไม่มีลายเซ็น กำลังขอจาก SignPath Foundation
+
+*The Windows installer is not signed yet. We are applying to SignPath Foundation. Once accepted: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).*
+
+- Committers, reviewers and approvers: [@somprasongd](https://github.com/somprasongd)
+- Installers are built only by [GitHub Actions](.github/workflows/release.yml) from this repository, and the approver approves every release by hand
+- Privacy policy: [docs/privacy.md](docs/privacy.md). The program asks GitHub once a day for a newer version, which you can turn off. It sends data to other systems only when a site you paired asks for it
+
 สัญญาอนุญาต [Apache-2.0](LICENSE) สัญญาของไลบรารี ฟอนต์ และไอคอนที่ใช้อยู่ในไฟล์ `THIRD_PARTY_LICENCES.txt` ที่ติดตั้งไปกับโปรแกรม
