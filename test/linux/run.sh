@@ -12,6 +12,7 @@ printer Label 9101 drv:///sample.drv/zebra.ppd
 printer Laser 9102 lsb/usr/cupsfilters/Generic-PDF_Printer-PDF.ppd
 lpadmin -d Laser
 export RUAMFLOW_TEST_LINUX=1 GOFLAGS=-buildvcs=false
+unformatted=$(gofmt -l .); test -z "$unformatted" || { echo "FAIL gofmt: $unformatted"; exit 1; }
 go vet ./...
 go test -timeout 90s ./...
 go build -o /tmp/ruamflow-agent ./cmd/ruamflow-agent
