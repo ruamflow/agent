@@ -70,7 +70,8 @@ jobs:
         run: packaging/windows/smoke.ps1 -Setup .\dist\ruamflow-agent-setup-0.0.1.exe
   macos:
     if: inputs.macos || contains(github.event.pull_request.labels.*.name, 'test-macos') # costs ten times the minutes
-    runs-on: macos-15
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-15-intel] } } # Apple and Intel chips
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5

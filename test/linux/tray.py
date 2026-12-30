@@ -43,8 +43,11 @@ def port():
         return None
 
 def healthy():
+    p = port()
+    if p is None:
+        return False  # the icon can show before the worker has written its port
     try:
-        r = urllib.request.Request(f"http://127.0.0.1:{port()}/v1/health", headers={"Origin": "https://a.example"})
+        r = urllib.request.Request(f"http://127.0.0.1:{p}/v1/health", headers={"Origin": "https://a.example"})
         return urllib.request.urlopen(r, timeout=2).status == 200
     except OSError:
         return False
