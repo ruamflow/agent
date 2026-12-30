@@ -16,4 +16,5 @@ unformatted=$(gofmt -l .); test -z "$unformatted" || { echo "FAIL gofmt: $unform
 go vet ./...
 go test -timeout 90s ./...
 go build -o /tmp/ruamflow-agent ./cmd/ruamflow-agent
-dbus-run-session -- python3 test/linux/tray.py /tmp/ruamflow-agent
+dbus-run-session -- python3 -B test/linux/tray.py /tmp/ruamflow-agent
+dbus-run-session -- python3 -B test/linux/trouble.py /tmp/ruamflow-agent
