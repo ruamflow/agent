@@ -14,7 +14,7 @@
 
 | ระบบ | ทำอย่างไร |
 |---|---|
-| Windows 10 22H2 ขึ้นไป | เปิดไฟล์ `.exe` ถ้าขึ้นคำเตือน กด More info > Run anyway |
+| Windows 10 22H2 ขึ้นไป | เปิดไฟล์ `.exe` ถ้าขึ้นคำเตือน กด More info > Run anyway เครื่องที่เปิด Smart App Control อาจติดตั้งไม่ได้ |
 | macOS 13 ขึ้นไป | เปิดไฟล์ `.pkg` แล้วกด Open Anyway ที่ System Settings > Privacy & Security |
 | Ubuntu Desktop 24.04 ขึ้นไป | `sudo apt install ./ชื่อไฟล์.deb` |
 
@@ -55,9 +55,9 @@ go run ./cmd/agent-demo tmp/demo
 
 ## Code signing policy
 
-ตัวติดตั้ง Windows ยังไม่มีลายเซ็น กำลังขอจาก SignPath Foundation
+ตัวติดตั้งยังไม่มีลายเซ็นของ Windows และ Apple ตรวจไฟล์ที่โหลดได้จาก `SHA256SUMS` ในหน้า Releases
 
-*The Windows installer is not signed yet. We are applying to SignPath Foundation. Once accepted: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).*
+*The installers are not signed for Windows or macOS yet. Check a download against `SHA256SUMS` on the Releases page.*
 
 - Committers, reviewers and approvers: [@somprasongd](https://github.com/somprasongd)
 - Installers are built only by [GitHub Actions](.github/workflows/release.yml) from this repository, and the approver approves every release by hand
